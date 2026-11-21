@@ -1,0 +1,21 @@
+[Unit]
+Description=MT5 Hybrid Layer-2 Local ML Engine (Shadow / Active Mode)
+After=network.target mt5-terminal.service
+Wants=mt5-terminal.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mt5/ml_engine
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/mt5/ml_engine/venv/bin/python /opt/mt5/ml_engine/mt5_ml_engine.py --files-dir /opt/mt5/mt5/MQL5/Files --state-dir /opt/mt5/ml_engine/state --poll-sec 2.0
+Nice=15
+MemoryMax=512M
+CPUQuota=35%
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
