@@ -30,7 +30,7 @@ Automated Multi-Pair MetaTrader 5 Expert Advisor (`MQL5`) paired with a lightwei
 - **Continuous Online Retraining & Autonomous Regime Self-Calibration:**
   - Automatically retrains every time a closed trade is appended to `MP_SFN_TradeJournal_v4.csv` using **Time-Decay × P/L-Magnitude** sample weighting.
   - **Auto-Calibrated Threshold (`0.54–0.68`):** Sweeps Out-of-Fold CV predictions on every retrain to maximize Net P/L + WR lift, syncing the dynamic threshold back to the EA via `MP_SFN_MLAdvice.csv`.
-  - **Recent-SL Regime Brake & Structure-Aware Veto:** Reads `MP_SFN_ClosedHistory.csv` and live telemetry to tighten the global veto threshold (`+0.03` per trailing SL, up to `+0.09`), apply a 180-min decaying probability penalty per `(symbol, direction)` after SL streaks (resets immediately on TP win), and penalize/veto counter-LTF or broken-Fibo (`>105%`) signals.
+  - **Recent-SL Regime Brake & Structure-Aware Veto:** Reads EA-only setups from `MP_SFN_ClosedHistory.csv` (cached) and live telemetry to tighten the global veto threshold (`+0.02` per trailing SL, up to `+0.06`, ceil `0.70`), apply a 180-min decaying probability penalty per `(symbol, direction)` after SL/cut-loss streaks (resets immediately on TP win), and penalize/veto counter-LTF or broken-Fibo signals while preserving valid `LIQ_SWEEP` stop-hunts.
 - **Two-Way Remote Control (`MP_SFN_Control.json`):** Supports live 1-click toggling of **Circuit Breaker (`ON/OFF`)** and **ML Filter (`ACTIVE/SHADOW`)** from VPS Hub without restarting MT5.
 
 ---
@@ -56,7 +56,7 @@ MT5 Terminal (ValetaxIntl-Live8)
 
 ```text
 .
-├── MultiPair_SmartFiboNews_EA.mq5   # Main MQL5 Expert Advisor source (v4.21)
+├── MultiPair_SmartFiboNews_EA.mq5   # Main MQL5 Expert Advisor source (v4.22)
 ├── MultiPair_SmartFiboNews_EA.ex5   # Compiled MT5 binary
 ├── open_mt5_vps_tunnel.sh           # SSH tunnel helper for VNC MT5 monitoring
 └── ml_engine/

@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //|                                   MultiPair_SmartFiboNews_EA.mq5 |
 //|   Multi-Pair & Multi-Method EA: SnR + Fibonacci + Forex News     |
-//|   v4.18: Master Quant Upgrade (9 Methods, Fast M5, Trailing, Tier)|
+//|   v4.22: Anti-Reversal, Hydration-Safe CB & Autonomous ML Bridge |
 //+------------------------------------------------------------------+
 #property copyright "Multi-Pair Smart SnR, Fibo & News EA"
-#property version   "4.19"
+#property version   "4.22"
 #property description "7-Pair & 9-Method MT5 EA: Fast M5 (XAU/BTC/GBPJPY) 4-TF + Asian ORB + Tiered Sizing + Free-Roll + Stepped/ATR Trailing"
 #property description "Dynamic ATR SL/TP (incl. XAU) | Early Risk Cut | USD Corr Guard | BTC 24/7 | Daily +300/+1500/-600 | VPS Hub Telemetry."
 
@@ -318,6 +318,8 @@ struct PairContext
    datetime           lastCloseTime;
    datetime           lastLossCloseTime;
    int                lastLossDir;
+   datetime           lastSlBucket;
+   int                lastSlBucketDir;
    datetime           asianCacheDay;
    bool               asianCacheValid;
    double             asianCacheHigh;
@@ -1079,6 +1081,8 @@ bool AddPairContext(const string sym)
    g_pairs[idx].lastCloseTime     = 0;
    g_pairs[idx].lastLossCloseTime = 0;
    g_pairs[idx].lastLossDir       = 0;
+   g_pairs[idx].lastSlBucket      = 0;
+   g_pairs[idx].lastSlBucketDir   = 0;
    g_pairs[idx].asianCacheDay     = 0;
    g_pairs[idx].asianCacheValid   = false;
    g_pairs[idx].asianCacheHigh    = 0.0;
@@ -1322,6 +1326,11 @@ int OnInit()
       Print("[INIT ERROR] InpDailyMidProfitTarget harus di antara InpDailyMinProfitTarget dan InpDailyProfitTarget.");
       return INIT_PARAMETERS_INCORRECT;
    }
+   if(InpMLMinWinProb < 0.40 || InpMLMinWinProb > 0.90 || InpSameDirSLCooldownMin < 0)
+   {
+      Print("[INIT ERROR] InpMLMinWinProb harus 0.40..0.90 dan InpSameDirSLCooldownMin >= 0.");
+      return INIT_PARAMETERS_INCORRECT;
+   }
 
    g_trade.SetExpertMagicNumber(InpMagicNumber);
    g_trade.SetDeviationInPoints((ulong)InpSlippagePoints);
@@ -1418,7 +1427,7 @@ int OnInit()
 
    string fastM5Tag = (InpEnableXauFastMTF && InpEnableFastMtfBtcGbpJpy) ? "XAU+BTC+GBPJPY"
                       : (InpEnableXauFastMTF ? "XAU" : (InpEnableFastMtfBtcGbpJpy ? "BTC+GBPJPY" : "OFF"));
-   PrintFormat("[INIT OK] Multi-Pair Master Quant EA v4.18 aktif | Pairs(%d): %s | FastM5=%s | Methods=9(+AsianORB) | Tiered=%s | FreeRoll=%s | UsdGuard=%d | TrailL2=%s | EarlyCut=%s | Daily=+%.0f/+%.0f/+%.0f/-%.0f | TelemetryBridge=ON",
+   PrintFormat("[INIT OK] Multi-Pair Master Quant EA v4.22 aktif | Pairs(%d): %s | FastM5=%s | Methods=9(+AsianORB) | Tiered=%s | FreeRoll=%s | UsdGuard=%d | TrailL2=%s | EarlyCut=%s | Daily=+%.0f/+%.0f/+%.0f/-%.0f | TelemetryBridge=ON",
                g_pairCount, loadedList, fastM5Tag,
                (InpEnableTieredEntry ? "ON" : "OFF"),
                (InpEnableFreeRollReEntry ? "ON" : "OFF"),
@@ -2186,7 +2195,7 @@ void LoadMLAdviceIfNeeded(const bool forceRead)
          {
             g_mlState.effectiveMinWinProb = InpMLMinWinProb;
          }
-         g_mlState.regimeConsecSL  = (cnt >= 17) ? (int)StringToInteger(parts[16]) : 0;
+         g_mlState.regimeConsecSL  = (cnt >= 17) ? (int)MathMax(0, StringToInteger(parts[16])) : 0;
          metaFound = true;
       }
       else if(parts[0] != "#META")
@@ -2589,26 +2598,9 @@ void AutopsyAndLearnSignalOutcome(PairContext &ctx, const datetime openTime, con
       ctx.learn.losses++;
       ctx.learn.consecLosses++;
       ctx.learn.consecWins = 0;
-      if(closeTime >= ctx.lastLossCloseTime)
-      {
-         ctx.lastLossCloseTime = closeTime;
-         ctx.lastLossDir       = (openDealType == DEAL_TYPE_BUY) ? 1 : -1;
-      }
 
-      // Circuit Breaker tracking for today's consecutive SL signals (Tighter on Weekend: max 2)
-      if(closeTime >= GetDayStart(TimeCurrent()))
-      {
-         g_dailyStats.consecGlobalSLToday++;
-         int effMaxConsecSL = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
-         if(g_circuitBreakerEnabled && effMaxConsecSL > 0 && g_dailyStats.consecGlobalSLToday >= effMaxConsecSL)
-         {
-            g_dailyStats.circuitBreakerUntil = closeTime + InpCircuitBreakerMinutes * 60;
-            PrintFormat("[CIRCUIT BREAKER] %d SL beruntun hari ini (limit %d) -> Jeda entry %d menit s/d %s WIB (Server %s)",
-                        g_dailyStats.consecGlobalSLToday, effMaxConsecSL, InpCircuitBreakerMinutes,
-                        TimeToString(ServerTimeToWIB(g_dailyStats.circuitBreakerUntil), TIME_MINUTES),
-                        TimeToString(g_dailyStats.circuitBreakerUntil, TIME_MINUTES));
-         }
-      }
+      // Note: lastLossCloseTime, lastLossDir, consecGlobalSLToday & circuitBreakerUntil are hydrated
+      // authoritatively in UpdateDailyPLAndCheckLimits() from grouped MT5 deals.
 
       string causes = "";
 
@@ -2686,10 +2678,8 @@ void AutopsyAndLearnSignalOutcome(PairContext &ctx, const datetime openTime, con
       ctx.learn.wins++;
       ctx.learn.consecWins++;
       ctx.learn.consecLosses = 0;
-      ctx.lastLossDir        = 0;
 
-      if(closeTime >= GetDayStart(TimeCurrent()))
-         g_dailyStats.consecGlobalSLToday = 0;
+      // Note: lastLossDir reset & consecGlobalSLToday reset are hydrated chronologically in UpdateDailyPLAndCheckLimits().
 
       if(StringFind(methodUsed, "TREND+FIBO+SNR") >= 0 || StringFind(methodUsed, "FIBO+SNR") >= 0 ||
          StringFind(methodUsed, "MTF_MULTI") >= 0 || StringFind(methodUsed, "SWEEP+CONFL") >= 0 ||
@@ -2886,6 +2876,20 @@ void ProcessClosedTradeLearning()
          }
       }
 
+      // Cross-tick L1/L2 SL deduplication: if L1 hit SL on the previous tick and L2 from the exact same
+      // entry bar bucket + direction arrives 1-2s later, mark it learned without double-penalizing!
+      int curDirSign = (inTypes[inIdx] == DEAL_TYPE_BUY) ? 1 : -1;
+      if(aggProfit < 0.0 && outReasons[k] == DEAL_REASON_SL)
+      {
+         if(g_pairs[pairIdx].lastSlBucket == entryBarBucket && g_pairs[pairIdx].lastSlBucketDir == curDirSign)
+         {
+            anyNewLearned = true;
+            continue;
+         }
+         g_pairs[pairIdx].lastSlBucket    = entryBarBucket;
+         g_pairs[pairIdx].lastSlBucketDir = curDirSign;
+      }
+
       AutopsyAndLearnSignalOutcome(g_pairs[pairIdx], inTimes[inIdx], latestClose,
                                    inPrices[inIdx], outPrices[k], inTypes[inIdx],
                                    inComments[inIdx], aggProfit, outReasons[k]);
@@ -2957,7 +2961,22 @@ void UpdateDailyPLAndCheckLimits()
       {
          g_pairs[p].lastCloseTime     = 0;
          g_pairs[p].lastLossCloseTime = 0;
+         g_pairs[p].lastLossDir       = 0;
       }
+
+      // Track open times/dirs by posId & group today's closed deals into single setup events
+      ulong    hInPosIds[];
+      datetime hInTimes[];
+      int      hInDirs[];
+      int      hInCnt = 0;
+
+      string   grpSym[];
+      int      grpDir[];
+      datetime grpOpen[];
+      datetime grpClose[];
+      double   grpPL[];
+      bool     grpHasLossReason[];
+      int      grpCnt = 0;
 
       datetime lookbackStart = now - 5 * 86400;
       if(HistorySelect(lookbackStart, now))
@@ -2973,11 +2992,24 @@ void UpdateDailyPLAndCheckLimits()
 
             string          dealSym   = HistoryDealGetString(dealTicket, DEAL_SYMBOL);
             ENUM_DEAL_ENTRY entryType = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(dealTicket, DEAL_ENTRY);
+            ENUM_DEAL_TYPE  dealType  = (ENUM_DEAL_TYPE)HistoryDealGetInteger(dealTicket, DEAL_TYPE);
             datetime        dealTime  = (datetime)HistoryDealGetInteger(dealTicket, DEAL_TIME);
+            ulong           posId     = (ulong)HistoryDealGetInteger(dealTicket, DEAL_POSITION_ID);
 
-            if(entryType == DEAL_ENTRY_IN && dealTime >= dayStart)
+            if(entryType == DEAL_ENTRY_IN)
             {
-               g_dailyStats.entriesToday++;
+               if(dealType == DEAL_TYPE_BUY || dealType == DEAL_TYPE_SELL)
+               {
+                  ArrayResize(hInPosIds, hInCnt + 1);
+                  ArrayResize(hInTimes,  hInCnt + 1);
+                  ArrayResize(hInDirs,   hInCnt + 1);
+                  hInPosIds[hInCnt] = posId;
+                  hInTimes[hInCnt]  = dealTime;
+                  hInDirs[hInCnt]   = (dealType == DEAL_TYPE_BUY) ? 1 : -1;
+                  hInCnt++;
+               }
+               if(dealTime >= dayStart)
+                  g_dailyStats.entriesToday++;
             }
             else if(entryType == DEAL_ENTRY_OUT || entryType == DEAL_ENTRY_INOUT)
             {
@@ -2985,6 +3017,22 @@ void UpdateDailyPLAndCheckLimits()
                                   HistoryDealGetDouble(dealTicket, DEAL_SWAP) +
                                   HistoryDealGetDouble(dealTicket, DEAL_COMMISSION) +
                                   HistoryDealGetDouble(dealTicket, DEAL_FEE);
+               ENUM_DEAL_REASON reason = (ENUM_DEAL_REASON)HistoryDealGetInteger(dealTicket, DEAL_REASON);
+               bool isLossReason = (reason == DEAL_REASON_SL || reason == DEAL_REASON_SO ||
+                                    (reason == DEAL_REASON_EXPERT && netProfit < 0.0));
+
+               // Recover original entry time & direction (fallback: invert OUT deal type)
+               datetime openT = dealTime;
+               int      origDir = (dealType == DEAL_TYPE_SELL) ? 1 : ((dealType == DEAL_TYPE_BUY) ? -1 : 0);
+               for(int m = hInCnt - 1; m >= 0; m--)
+               {
+                  if(hInPosIds[m] == posId)
+                  {
+                     openT   = hInTimes[m];
+                     origDir = hInDirs[m];
+                     break;
+                  }
+               }
 
                for(int p = 0; p < g_pairCount; p++)
                {
@@ -2992,14 +3040,108 @@ void UpdateDailyPLAndCheckLimits()
                   {
                      if(dealTime > g_pairs[p].lastCloseTime)
                         g_pairs[p].lastCloseTime = dealTime;
-                     if(netProfit < 0.0 && dealTime > g_pairs[p].lastLossCloseTime)
+                     if(netProfit < 0.0 && dealTime >= g_pairs[p].lastLossCloseTime)
+                     {
                         g_pairs[p].lastLossCloseTime = dealTime;
+                        g_pairs[p].lastLossDir       = origDir;
+                     }
+                     else if(netProfit > 0.0 && dealTime > g_pairs[p].lastLossCloseTime)
+                     {
+                        g_pairs[p].lastLossDir = 0;
+                     }
                   }
                }
 
                if(dealTime >= dayStart)
+               {
                   g_dailyStats.realizedPLToday += netProfit;
+
+                  // Group multi-layer sibling deals (same symbol, dir, openTime within 20s) into 1 setup
+                  int matchIdx = -1;
+                  for(int g = grpCnt - 1; g >= 0; g--)
+                  {
+                     if(grpSym[g] == dealSym && grpDir[g] == origDir &&
+                        MathAbs((long)(openT - grpOpen[g])) <= 20)
+                     {
+                        matchIdx = g;
+                        break;
+                     }
+                  }
+                  if(matchIdx >= 0)
+                  {
+                     grpPL[matchIdx] += netProfit;
+                     if(dealTime > grpClose[matchIdx])
+                        grpClose[matchIdx] = dealTime;
+                     if(isLossReason)
+                        grpHasLossReason[matchIdx] = true;
+                  }
+                  else
+                  {
+                     ArrayResize(grpSym,           grpCnt + 1);
+                     ArrayResize(grpDir,           grpCnt + 1);
+                     ArrayResize(grpOpen,          grpCnt + 1);
+                     ArrayResize(grpClose,         grpCnt + 1);
+                     ArrayResize(grpPL,            grpCnt + 1);
+                     ArrayResize(grpHasLossReason, grpCnt + 1);
+                     grpSym[grpCnt]           = dealSym;
+                     grpDir[grpCnt]           = origDir;
+                     grpOpen[grpCnt]          = openT;
+                     grpClose[grpCnt]         = dealTime;
+                     grpPL[grpCnt]            = netProfit;
+                     grpHasLossReason[grpCnt] = isLossReason;
+                     grpCnt++;
+                  }
+               }
             }
+         }
+      }
+
+      // Sort today's grouped setups chronologically by close time and hydrate consecGlobalSLToday & Circuit Breaker
+      for(int a = 0; a < grpCnt - 1; a++)
+      {
+         for(int b = a + 1; b < grpCnt; b++)
+         {
+            if(grpClose[b] < grpClose[a])
+            {
+               string   ts = grpSym[a];           grpSym[a]           = grpSym[b];           grpSym[b]           = ts;
+               int      td = grpDir[a];           grpDir[a]           = grpDir[b];           grpDir[b]           = td;
+               datetime to = grpOpen[a];          grpOpen[a]          = grpOpen[b];          grpOpen[b]          = to;
+               datetime tc = grpClose[a];         grpClose[a]         = grpClose[b];         grpClose[b]         = tc;
+               double   tp = grpPL[a];            grpPL[a]            = grpPL[b];            grpPL[b]            = tp;
+               bool     tl = grpHasLossReason[a]; grpHasLossReason[a] = grpHasLossReason[b]; grpHasLossReason[b] = tl;
+            }
+         }
+      }
+
+      int      prevConsecSL = g_dailyStats.consecGlobalSLToday;
+      int      consecSL     = 0;
+      datetime lastSLClose  = 0;
+      for(int g = 0; g < grpCnt; g++)
+      {
+         if(grpPL[g] > 0.0)
+         {
+            consecSL = 0;
+         }
+         else if(grpPL[g] < 0.0 && grpHasLossReason[g])
+         {
+            consecSL++;
+            lastSLClose = grpClose[g];
+         }
+      }
+      g_dailyStats.consecGlobalSLToday = consecSL;
+
+      int effMaxConsecSL = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
+      if(g_circuitBreakerEnabled && effMaxConsecSL > 0 && consecSL >= effMaxConsecSL && lastSLClose > 0)
+      {
+         datetime cbUntil = lastSLClose + InpCircuitBreakerMinutes * 60;
+         if(cbUntil > g_dailyStats.circuitBreakerUntil)
+         {
+            g_dailyStats.circuitBreakerUntil = cbUntil;
+            if(cbUntil > now && consecSL != prevConsecSL)
+               PrintFormat("[CIRCUIT BREAKER] %d SL beruntun hari ini (limit %d) -> Jeda entry %d menit s/d %s WIB (Server %s)",
+                           consecSL, effMaxConsecSL, InpCircuitBreakerMinutes,
+                           TimeToString(ServerTimeToWIB(cbUntil), TIME_MINUTES),
+                           TimeToString(cbUntil, TIME_MINUTES));
          }
       }
 
@@ -5221,7 +5363,7 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
       return;
 
    FileWriteString(h, "{\n");
-   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.21\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
+   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.22\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
                                    InpMagicNumber, (long)nowUtc,
                                    TimeToString(nowSrv, TIME_DATE | TIME_SECONDS), srvOffset));
 
@@ -5232,7 +5374,8 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    (AccountInfoInteger(ACCOUNT_TRADE_ALLOWED) ? "true" : "false"),
                                    (IsTerminalTradingAllowed() ? "true" : "false")));
 
-   FileWriteString(h, StringFormat("  \"bot\": {\n    \"sessionMsg\": \"%s\",\n    \"globalGuardMsg\": \"%s\",\n    \"modeSantai\": %s,\n    \"profitTargetReached\": %s,\n    \"lossLimitReached\": %s,\n    \"circuitBreakerEnabled\": %s,\n    \"circuitBreakerUntil\": %I64d,\n    \"consecGlobalSLToday\": %d,\n    \"entriesToday\": %d,\n    \"realizedPLToday\": %.2f,\n    \"floatingPLToday\": %.2f,\n    \"totalPLToday\": %.2f,\n    \"peakPLToday\": %.2f,\n    \"dailyMinTarget\": %.2f,\n    \"dailyMaxTarget\": %.2f,\n    \"dailyMaxLoss\": %.2f,\n    \"entryLayers\": %d,\n    \"lotPerLayer\": %.2f,\n    \"tpL1Pips\": %.1f,\n    \"tpL2Pips\": %.1f,\n    \"slMode\": \"%s\",\n    \"slPips\": %.1f,\n    \"dynamicPairSLTP\": %s,\n    \"slPlusOnTP1\": %s\n  },\n",
+   int effMaxConsecSLJson = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
+   FileWriteString(h, StringFormat("  \"bot\": {\n    \"sessionMsg\": \"%s\",\n    \"globalGuardMsg\": \"%s\",\n    \"modeSantai\": %s,\n    \"profitTargetReached\": %s,\n    \"lossLimitReached\": %s,\n    \"circuitBreakerEnabled\": %s,\n    \"circuitBreakerUntil\": %I64d,\n    \"consecGlobalSLToday\": %d,\n    \"maxConsecGlobalSL\": %d,\n    \"entriesToday\": %d,\n    \"realizedPLToday\": %.2f,\n    \"floatingPLToday\": %.2f,\n    \"totalPLToday\": %.2f,\n    \"peakPLToday\": %.2f,\n    \"dailyMinTarget\": %.2f,\n    \"dailyMaxTarget\": %.2f,\n    \"dailyMaxLoss\": %.2f,\n    \"entryLayers\": %d,\n    \"lotPerLayer\": %.2f,\n    \"tpL1Pips\": %.1f,\n    \"tpL2Pips\": %.1f,\n    \"slMode\": \"%s\",\n    \"slPips\": %.1f,\n    \"dynamicPairSLTP\": %s,\n    \"slPlusOnTP1\": %s\n  },\n",
                                    JsonEscapeStr(sessionMsg), JsonEscapeStr(globalGuardMsg),
                                    (g_dailyStats.minTargetReached ? "true" : "false"),
                                    (g_dailyStats.profitTargetReached ? "true" : "false"),
@@ -5240,6 +5383,7 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    (g_circuitBreakerEnabled ? "true" : "false"),
                                    (long)ServerTimeToUtc(g_dailyStats.circuitBreakerUntil),
                                    g_dailyStats.consecGlobalSLToday,
+                                   effMaxConsecSLJson,
                                    g_dailyStats.entriesToday,
                                    g_dailyStats.realizedPLToday,
                                    g_dailyStats.floatingPLNow,
@@ -5256,7 +5400,7 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
    double telemetryMlMinProb = (g_mlState.available && g_mlState.isFresh && g_mlState.effectiveMinWinProb >= 0.45 && g_mlState.effectiveMinWinProb <= 0.78)
                                ? g_mlState.effectiveMinWinProb
                                : InpMLMinWinProb;
-   FileWriteString(h, StringFormat("  \"mlEngine\": {\n    \"enabled\": %s,\n    \"shadowMode\": %s,\n    \"available\": %s,\n    \"isFresh\": %s,\n    \"phase\": \"%s\",\n    \"modelName\": \"%s\",\n    \"sampleCount\": %d,\n    \"targetSamples\": %d,\n    \"cvAcc\": %.4f,\n    \"cvAuc\": %.4f,\n    \"baselineWr\": %.4f,\n    \"simFilteredWr\": %.4f,\n    \"shadowEvaluated\": %d,\n    \"shadowAcc\": %.4f,\n    \"shadowLiftPct\": %.2f,\n    \"shadowNetPlLift\": %.2f,\n    \"readyToPromote\": %s,\n    \"minWinProb\": %.2f,\n    \"baseMinWinProb\": %.2f,\n    \"regimeConsecSL\": %d\n  },\n",
+   FileWriteString(h, StringFormat("  \"mlEngine\": {\n    \"enabled\": %s,\n    \"shadowMode\": %s,\n    \"available\": %s,\n    \"isFresh\": %s,\n    \"phase\": \"%s\",\n    \"modelName\": \"%s\",\n    \"sampleCount\": %d,\n    \"targetSamples\": %d,\n    \"cvAcc\": %.4f,\n    \"cvAuc\": %.4f,\n    \"baselineWr\": %.4f,\n    \"simFilteredWr\": %.4f,\n    \"shadowEvaluated\": %d,\n    \"shadowAcc\": %.4f,\n    \"shadowLiftPct\": %.2f,\n    \"shadowNetPlLift\": %.2f,\n    \"readyToPromote\": %s,\n    \"minWinProb\": %.4f,\n    \"baseMinWinProb\": %.4f,\n    \"regimeConsecSL\": %d\n  },\n",
                                    (InpEnableMLBridge ? "true" : "false"),
                                    (g_mlShadowMode ? "true" : "false"),
                                    (g_mlState.available ? "true" : "false"),
@@ -5434,7 +5578,7 @@ void UpdateDashboard(const string sessionMsg, const string globalGuardMsg, const
 
    string txt = "";
    txt += "====================================================================\n";
-   txt += "  MULTI-PAIR MASTER QUANT ENGINE (9-METHOD + TRAIL + TIER) v4.18\n";
+   txt += "  MULTI-PAIR MASTER QUANT ENGINE (9-METHOD + TRAIL + TIER) v4.22\n";
    txt += "====================================================================\n";
    string dashFastM5 = (InpEnableXauFastMTF && InpEnableFastMtfBtcGbpJpy) ? "XAU+BTC+GBPJPY"
                        : (InpEnableXauFastMTF ? "XAU" : (InpEnableFastMtfBtcGbpJpy ? "BTC+GBPJPY" : "OFF"));
@@ -5562,6 +5706,7 @@ void ProcessTradingEngine()
    // 1. Sync Remote Control (VPS Hub Circuit Breaker Toggle) & Update Daily P/L
    SyncRemoteControlFile(false);
    UpdateDailyPLAndCheckLimits();
+   ExportClosedHistoryCSV(false); // Immediately flush newly closed SL/TP deals for Layer-2 ML sidecar
 
    // 2. Manage Open Positions (Fast Auto SL+ -20 Distance across all pairs)
    ManageOpenPositions();
@@ -5828,11 +5973,16 @@ void ProcessTradingEngine()
          }
       }
 
-      // Fibo Swing Invalidation Guard: Block entries fighting a broken Fibo swing (>105% retrace)
-      bool fiboSwingInvalidated = (g_pairs[i].eval.fibo.valid && g_pairs[i].eval.fibo.retraceRatio > 1.05 &&
-                                   ((chosenDir == ORDER_TYPE_SELL && !g_pairs[i].eval.fibo.isBullImpulse) ||
-                                    (chosenDir == ORDER_TYPE_BUY  &&  g_pairs[i].eval.fibo.isBullImpulse)));
-      if(fiboSwingInvalidated)
+      // Fibo Swing Invalidation Guard: Block entries fighting a truly broken Fibo swing
+      // (Requires candle close beyond swing extreme OR deep >115% breach so clean LIQ_SWEEP wicks are preserved!)
+      double lastBarClose1 = iClose(sym, effTF, 1);
+      bool fiboCloseBreach = (g_pairs[i].eval.fibo.valid && lastBarClose1 > 0.0 &&
+                              ((chosenDir == ORDER_TYPE_SELL && !g_pairs[i].eval.fibo.isBullImpulse && lastBarClose1 > g_pairs[i].eval.fibo.swingHigh) ||
+                               (chosenDir == ORDER_TYPE_BUY  &&  g_pairs[i].eval.fibo.isBullImpulse && lastBarClose1 < g_pairs[i].eval.fibo.swingLow)));
+      bool fiboDeepBreach  = (g_pairs[i].eval.fibo.valid && g_pairs[i].eval.fibo.retraceRatio > 1.15 &&
+                              ((chosenDir == ORDER_TYPE_SELL && !g_pairs[i].eval.fibo.isBullImpulse) ||
+                               (chosenDir == ORDER_TYPE_BUY  &&  g_pairs[i].eval.fibo.isBullImpulse)));
+      if(fiboCloseBreach || fiboDeepBreach)
       {
          g_pairs[i].eval.statusNote = StringFormat("Fibo Invalidated (%.0f%%)", g_pairs[i].eval.fibo.retraceRatio * 100.0);
          continue;
