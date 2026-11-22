@@ -89,7 +89,13 @@ MIN_TARGET_SAMPLES = 150
 MIN_SHADOW_EVALUATED = 30
 PROMOTE_MIN_CV_AUC = 0.56
 PROMOTE_MIN_SHADOW_LIFT_PCT = 2.0
-DEFAULT_MIN_WIN_PROB = 0.52
+DEFAULT_MIN_WIN_PROB = 0.58
+AUTO_THRESH_MIN = 0.54
+AUTO_THRESH_MAX = 0.68
+AUTO_THRESH_CEIL = 0.74
+AUTO_THRESH_MIN_KEPT_RATIO = 0.45
+RECENT_SL_GLOBAL_WINDOW_MIN = 240.0
+RECENT_SL_PAIR_DECAY_MIN = 180.0
 
 SYMBOL_GROUPS = ("XAU", "BTC", "EURUSD", "GBPUSD", "AUDUSD", "USDJPY", "GBPJPY", "OTHER")
 METHOD_FAMILIES = (
@@ -350,6 +356,7 @@ class TrainingMetrics:
     cv_auc: float = 0.5
     sim_filtered_wr: float = 0.0
     sim_kept_ratio: float = 1.0
+    calibrated_threshold: float = DEFAULT_MIN_WIN_PROB
     trained_at_utc: int = 0
     top_features: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -791,6 +798,8 @@ class MT5LocalMLEngine:
         cv_auc = 0.5
         sim_filtered_wr = baseline_wr
         sim_kept_ratio = 1.0
+        calibrated_thresh = self.min_win_prob
+        net_pls = np.asarray([safe_float(m.get("netPL"), 0.0) for m in meta_rows], dtype=np.float64)
 
         min_cls = min(wins, losses)
         if self.model.trained and min_cls >= MIN_CLASS_SAMPLES:
@@ -803,14 +812,36 @@ class MT5LocalMLEngine:
                     fold_model.fit(X[tr_idx], y[tr_idx], sample_weight=sample_weights[tr_idx])
                     oof_probs[va_idx] = fold_model.predict_proba(X[va_idx])
 
-                oof_preds = (oof_probs >= self.min_win_prob).astype(np.int32)
-                cv_acc = float(accuracy_score(y, oof_preds))
                 try:
                     cv_auc = float(roc_auc_score(y, oof_probs))
                 except Exception:
                     cv_auc = 0.5
 
-                kept_mask = oof_probs >= self.min_win_prob
+                # Auto-Calibrated Threshold: optimize Net P/L + WR Lift on OOF CV predictions
+                best_obj = -1e18
+                best_t = self.min_win_prob
+                min_kept_n = max(8, int(round(0.35 * n)))
+                for t_cand in (0.54, 0.56, 0.58, 0.60, 0.62, 0.64, 0.66, 0.68):
+                    if t_cand < AUTO_THRESH_MIN or t_cand > AUTO_THRESH_MAX:
+                        continue
+                    mask = oof_probs >= t_cand
+                    k_cnt = int(np.sum(mask))
+                    k_ratio = (k_cnt / n) if n > 0 else 0.0
+                    if k_cnt < min_kept_n or k_ratio < AUTO_THRESH_MIN_KEPT_RATIO:
+                        continue
+                    k_wr = float(np.mean(y[mask]))
+                    k_pl = float(np.sum(net_pls[mask]))
+                    # Composite objective: realized OOF Net P/L + WR lift bonus
+                    obj = k_pl + 25.0 * (k_wr - baseline_wr) * k_cnt
+                    if obj > best_obj:
+                        best_obj = obj
+                        best_t = t_cand
+
+                calibrated_thresh = float(best_t)
+                oof_preds = (oof_probs >= calibrated_thresh).astype(np.int32)
+                cv_acc = float(accuracy_score(y, oof_preds))
+
+                kept_mask = oof_probs >= calibrated_thresh
                 kept_cnt = int(np.sum(kept_mask))
                 if kept_cnt > 0:
                     sim_filtered_wr = float(np.mean(y[kept_mask]))
@@ -831,6 +862,7 @@ class MT5LocalMLEngine:
             cv_auc=round(cv_auc, 4),
             sim_filtered_wr=round(sim_filtered_wr, 4),
             sim_kept_ratio=round(sim_kept_ratio, 4),
+            calibrated_threshold=round(calibrated_thresh, 4),
             trained_at_utc=now_utc,
             top_features=[{"feature": k, "importance": v} for k, v in top_feats],
         )
@@ -846,7 +878,7 @@ class MT5LocalMLEngine:
             LOG.warning("Failed to persist model pickle: %s", e)
 
         LOG.info(
-            "Model trained: %s | phase=%s | N=%d (W:%d/L:%d, baseWR=%.1f%%) | CV Acc=%.1f%% AUC=%.3f | SimFilteredWR=%.1f%% (kept=%.0f%%)",
+            "Model trained: %s | phase=%s | N=%d (W:%d/L:%d, baseWR=%.1f%%) | CV Acc=%.1f%% AUC=%.3f | AutoThresh=%.2f | SimFilteredWR=%.1f%% (kept=%.0f%%)",
             self.metrics.model_name,
             self.metrics.phase,
             n,
@@ -855,6 +887,7 @@ class MT5LocalMLEngine:
             baseline_wr * 100.0,
             cv_acc * 100.0,
             cv_auc,
+            calibrated_thresh,
             sim_filtered_wr * 100.0,
             sim_kept_ratio * 100.0,
         )
@@ -922,7 +955,11 @@ class MT5LocalMLEngine:
                 if is_win:
                     eval_wins += 1
 
-                predicted_allow = (ml_verdict == "ALLOW") or (ml_prob >= self.min_win_prob)
+                predicted_allow = (
+                    (ml_verdict == "ALLOW")
+                    if ml_verdict in ("ALLOW", "VETO")
+                    else (ml_prob >= self.min_win_prob)
+                )
                 correct = (predicted_allow and is_win) or ((not predicted_allow) and (not is_win))
                 if correct:
                     stats.correct += 1
@@ -974,6 +1011,129 @@ class MT5LocalMLEngine:
             reasons.append(f"shadow_lift {self.shadow_stats.wr_lift_pct:+.1f}%<+{PROMOTE_MIN_SHADOW_LIFT_PCT:.1f}%")
         return (len(reasons) == 0), reasons
 
+    def compute_recent_sl_regime_brake(
+        self, ref_dt: dt.datetime
+    ) -> Tuple[int, float, Dict[Tuple[str, str], Dict[str, Any]]]:
+        """
+        Autonomous Recent-SL Regime Brake:
+        Reads MP_SFN_ClosedHistory.csv, groups 2-layer setups into single events, and computes:
+        1. Global trailing consecutive SL streak (within 4h server-time window) -> dynamic threshold boost (+0.03 per SL, max +0.09).
+        2. Per-(symbol, direction) trailing SL decay multiplier (180-min linear decay, resets immediately on TP/SL+ win).
+        """
+        closed_path = self.files_dir / CLOSED_HISTORY_FILE
+        if not closed_path.exists():
+            return 0, 0.0, {}
+
+        raw_deals: List[Dict[str, Any]] = []
+        try:
+            with open(closed_path, "r", encoding="utf-8", errors="ignore") as f:
+                reader = csv.reader(f, delimiter=";")
+                for row in reader:
+                    if not row or len(row) < 16:
+                        continue
+                    if not row[0].strip().isdigit():
+                        continue
+                    open_dt = parse_mt5_datetime(row[2].strip())
+                    close_dt = parse_mt5_datetime(row[3].strip())
+                    if close_dt is None:
+                        continue
+                    sym = row[4].strip()
+                    direction = row[5].strip().upper()
+                    if not sym or direction not in ("BUY", "SELL"):
+                        continue
+                    net_pl = safe_float(row[14], 0.0)
+                    reason = row[15].strip().upper()
+                    is_win = (net_pl > 0.0) or (reason in ("TP", "SL+"))
+                    is_sl_loss = (not is_win) and (reason == "SL") and (net_pl < 0.0)
+                    raw_deals.append(
+                        {
+                            "open_dt": open_dt or close_dt,
+                            "close_dt": close_dt,
+                            "symbol": sym,
+                            "direction": direction,
+                            "net_pl": net_pl,
+                            "is_win": is_win,
+                            "is_sl_loss": is_sl_loss,
+                        }
+                    )
+        except Exception as e:
+            LOG.warning("Recent-SL brake history read failed: %s", e)
+            return 0, 0.0, {}
+
+        if not raw_deals:
+            return 0, 0.0, {}
+
+        raw_deals.sort(key=lambda d: (d["close_dt"], d["open_dt"]))
+
+        # Deduplicate multi-layer deals belonging to the same setup (L1+L2 -> 1 setup event)
+        setups: List[Dict[str, Any]] = []
+        for deal in raw_deals:
+            merged = False
+            for prev in reversed(setups[-6:]):
+                if prev["symbol"] == deal["symbol"] and prev["direction"] == deal["direction"]:
+                    same_open = abs((deal["open_dt"] - prev["open_dt"]).total_seconds()) <= 20.0
+                    same_close = abs((deal["close_dt"] - prev["close_dt"]).total_seconds()) <= 60.0
+                    if same_open or same_close:
+                        prev["net_pl"] += deal["net_pl"]
+                        prev["close_dt"] = max(prev["close_dt"], deal["close_dt"])
+                        prev["is_win"] = prev["is_win"] or deal["is_win"] or (prev["net_pl"] > 0.0)
+                        prev["is_sl_loss"] = (not prev["is_win"]) and (prev["is_sl_loss"] or deal["is_sl_loss"])
+                        merged = True
+                        break
+            if not merged:
+                setups.append(dict(deal))
+
+        setups.sort(key=lambda s: s["close_dt"])
+        naive_ref = ref_dt.replace(tzinfo=None)
+
+        # 1. Global trailing consecutive SL streak within RECENT_SL_GLOBAL_WINDOW_MIN
+        global_consec_sl = 0
+        for s in reversed(setups):
+            age_min = (naive_ref - s["close_dt"]).total_seconds() / 60.0
+            if age_min < -5.0:
+                continue
+            if age_min > RECENT_SL_GLOBAL_WINDOW_MIN:
+                break
+            if s["is_win"]:
+                break
+            if s["is_sl_loss"]:
+                global_consec_sl += 1
+
+        regime_boost = round(min(0.09, 0.03 * global_consec_sl), 4)
+
+        # 2. Per-(symbol, direction) trailing SL decay penalty (resets immediately on WIN)
+        by_key: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+        for s in setups:
+            by_key.setdefault((s["symbol"], s["direction"]), []).append(s)
+
+        pair_dir_brakes: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        for key, evs in by_key.items():
+            consec_sl = 0
+            latest_sl_dt: Optional[dt.datetime] = None
+            for s in reversed(evs):
+                if s["is_win"]:
+                    break
+                if s["is_sl_loss"]:
+                    age_min = (naive_ref - s["close_dt"]).total_seconds() / 60.0
+                    if age_min > RECENT_SL_PAIR_DECAY_MIN:
+                        break
+                    consec_sl += 1
+                    if latest_sl_dt is None:
+                        latest_sl_dt = s["close_dt"]
+            if consec_sl > 0 and latest_sl_dt is not None:
+                age_min = max(0.0, (naive_ref - latest_sl_dt).total_seconds() / 60.0)
+                if age_min < RECENT_SL_PAIR_DECAY_MIN:
+                    decay = max(0.0, 1.0 - (age_min / RECENT_SL_PAIR_DECAY_MIN))
+                    base_drop = 0.18 if consec_sl == 1 else (0.34 if consec_sl == 2 else 0.48)
+                    mult = round(max(0.45, 1.0 - base_drop * decay), 4)
+                    pair_dir_brakes[key] = {
+                        "consecSL": consec_sl,
+                        "ageMin": round(age_min, 1),
+                        "multiplier": mult,
+                    }
+
+        return global_consec_sl, regime_boost, pair_dir_brakes
+
     def run_live_inference_and_write_outputs(self) -> None:
         telemetry_path = self.files_dir / TELEMETRY_FILE
         pairs_data: List[Dict[str, Any]] = []
@@ -993,6 +1153,11 @@ class MT5LocalMLEngine:
         entry_hour = ref_dt.hour
         is_weekend = ref_dt.weekday() >= 5
 
+        # Autonomous Threshold Calibration + Recent-SL Regime Brake
+        global_consec_sl, regime_boost, pair_dir_brakes = self.compute_recent_sl_regime_brake(ref_dt)
+        base_thresh = self.metrics.calibrated_threshold if self.model.trained else self.min_win_prob
+        effective_min_prob = round(min(AUTO_THRESH_CEIL, max(AUTO_THRESH_MIN, base_thresh + regime_boost)), 4)
+
         ready, blockers = self.is_ready_to_promote()
         effective_phase = "READY" if (self.metrics.phase != "WARMUP" and ready) else self.metrics.phase
 
@@ -1002,7 +1167,8 @@ class MT5LocalMLEngine:
             f"{self.metrics.cv_acc:.4f};{self.metrics.cv_auc:.4f};{self.metrics.baseline_wr:.4f};"
             f"{self.metrics.sim_filtered_wr:.4f};{self.shadow_stats.evaluated};"
             f"{self.shadow_stats.shadow_acc:.4f};{self.shadow_stats.wr_lift_pct:.2f};"
-            f"{self.shadow_stats.net_pl_lift:.2f};{1 if ready else 0};{self.metrics.model_name}"
+            f"{self.shadow_stats.net_pl_lift:.2f};{1 if ready else 0};{self.metrics.model_name};"
+            f"{effective_min_prob:.4f};{global_consec_sl}"
         ]
 
         if pairs_data:
@@ -1069,16 +1235,48 @@ class MT5LocalMLEngine:
                 batch_keys.append((sym, "SELL"))
 
             if X_batch:
+                # Build live structure context per symbol for post-inference reversal guard
+                pair_struct: Dict[str, Tuple[str, str]] = {}
+                for p in pairs_data:
+                    s_key = (p.get("symbol") or "").strip()
+                    if s_key:
+                        pair_struct[s_key] = (
+                            (p.get("ltfStructure") or "").strip().upper(),
+                            (p.get("fiboLabel") or "").strip().upper(),
+                        )
+
                 probs = self.model.predict_proba(np.vstack(X_batch))
                 for (sym, side), prob in zip(batch_keys, probs.tolist()):
+                    adj_prob = float(prob)
+                    ltf_s, fibo_lbl = pair_struct.get(sym, ("", ""))
+
+                    # 1. Counter-LTF Structure Penalty: avoid high-confidence ALLOW into active LTF reversal
+                    if (side == "SELL" and ltf_s == "BULL") or (side == "BUY" and ltf_s == "BEAR"):
+                        adj_prob *= 0.78
+
+                    # 2. Invalidated Fibo Swing Guard: e.g. "DN 131.2%" on SELL or "UP 120.0%" on BUY
+                    if fibo_lbl:
+                        parts_f = fibo_lbl.split()
+                        if len(parts_f) >= 2:
+                            f_dir = parts_f[0]
+                            f_pct = safe_float(parts_f[1].rstrip("%"), 0.0)
+                            if f_pct > 105.0 and ((side == "SELL" and f_dir == "DN") or (side == "BUY" and f_dir == "UP")):
+                                adj_prob = min(adj_prob, 0.35)
+
+                    # 3. Recent-SL Regime Brake: auto-penalize (symbol, direction) after recent SL streak
+                    brake = pair_dir_brakes.get((sym, side))
+                    if brake is not None:
+                        adj_prob *= float(brake["multiplier"])
+
+                    adj_prob = max(0.05, min(0.95, adj_prob))
                     entry = pair_preds.setdefault(sym, {})
-                    entry[side] = round(float(prob), 4)
+                    entry[side] = round(adj_prob, 4)
 
                 for sym, pred in pair_preds.items():
                     bp = pred.get("BUY", 0.5)
                     sp = pred.get("SELL", 0.5)
-                    bv = "ALLOW" if (effective_phase == "WARMUP" or bp >= self.min_win_prob) else "VETO"
-                    sv = "ALLOW" if (effective_phase == "WARMUP" or sp >= self.min_win_prob) else "VETO"
+                    bv = "ALLOW" if (effective_phase == "WARMUP" or bp >= effective_min_prob) else "VETO"
+                    sv = "ALLOW" if (effective_phase == "WARMUP" or sp >= effective_min_prob) else "VETO"
                     pred["buyVerdict"] = bv
                     pred["sellVerdict"] = sv
                     advice_lines.append(f"{sym};{bp:.4f};{sp:.4f};{bv};{sv}")
@@ -1087,12 +1285,22 @@ class MT5LocalMLEngine:
         self._last_advice_write_utc = now_utc
         atomic_write_text(self.files_dir / ADVICE_FILE, "\n".join(advice_lines) + "\n")
 
+        active_brakes_json = {
+            f"{sym}:{side}": info for (sym, side), info in pair_dir_brakes.items()
+        }
         report = {
             "updatedAtUtc": now_utc,
             "phase": effective_phase,
             "modelName": self.metrics.model_name,
             "lightgbmAvailable": HAS_LIGHTGBM,
-            "minWinProb": self.min_win_prob,
+            "minWinProb": effective_min_prob,
+            "baseMinWinProb": self.min_win_prob,
+            "calibratedThreshold": self.metrics.calibrated_threshold,
+            "regimeBrake": {
+                "globalConsecSL": global_consec_sl,
+                "thresholdBoost": regime_boost,
+                "activePairBrakes": active_brakes_json,
+            },
             "training": {
                 "sampleCount": self.metrics.sample_count,
                 "targetSamples": MIN_TARGET_SAMPLES,

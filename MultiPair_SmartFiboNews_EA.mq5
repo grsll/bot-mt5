@@ -173,7 +173,8 @@ input bool               InpEnableSessionBonus     = true;                      
 input bool               InpAvoidFridayLate        = true;                                             // Stop Non-Crypto Entries Late Friday (BTC Runs 24/7)
 input int                InpFridayStopHour         = 20;                                               // Friday Cutoff Hour (Server Time)
 input int                InpCooldownBars           = 1;                                                // Cooldown Bars After SL Loss (0 After TP Win)
-input int                InpMaxConsecGlobalLoss    = 3;                                                // Circuit Breaker: Pause After N Consecutive SL Signals
+input int                InpSameDirSLCooldownMin   = 45;                                               // Same-Direction Cooldown (Minutes) After SL Loss
+input int                InpMaxConsecGlobalLoss    = 3;                                                // Circuit Breaker: Pause After N Consecutive SL Signals (2 on Weekend)
 input int                InpCircuitBreakerMinutes  = 120;                                              // Circuit Breaker Pause Duration (Minutes)
 
 input group "=== 10. AI Self-Learning & Display Configuration ==="
@@ -185,7 +186,7 @@ input bool               InpVerboseLogs            = true;                      
 input group "=== 11. Hybrid AI Layer 2: Local ML Sidecar (Shadow/Active) ==="
 input bool               InpEnableMLBridge         = true;                                                            // Enable Layer 2 Local ML Sidecar Bridge (MP_SFN_MLAdvice.csv)
 input bool               InpMLShadowMode           = false;                                                           // Shadow Mode (false = Active Veto Mode, true = Shadow Audit Only)
-input double             InpMLMinWinProb           = 0.52;                                                            // Min ML Win Probability to Allow Entry (Active Mode Only)
+input double             InpMLMinWinProb           = 0.58;                                                            // Min ML Win Probability to Allow Entry (Active Mode Only)
 input int                InpMLAdviceMaxAgeSec      = 60;                                                              // Max ML Advice File Age (Sec) Before Fail-Safe Fallback to Layer 1
 
 //+------------------------------------------------------------------+
@@ -316,6 +317,7 @@ struct PairContext
    datetime           lastFastRefresh;
    datetime           lastCloseTime;
    datetime           lastLossCloseTime;
+   int                lastLossDir;
    datetime           asianCacheDay;
    bool               asianCacheValid;
    double             asianCacheHigh;
@@ -347,6 +349,8 @@ struct MLGlobalState
    double   shadowNetPlLift;
    bool     readyToPromote;
    string   modelName;
+   double   effectiveMinWinProb;
+   int      regimeConsecSL;
 };
 
 struct PositionRiskMeta
@@ -1074,6 +1078,7 @@ bool AddPairContext(const string sym)
    g_pairs[idx].lastFastRefresh   = 0;
    g_pairs[idx].lastCloseTime     = 0;
    g_pairs[idx].lastLossCloseTime = 0;
+   g_pairs[idx].lastLossDir       = 0;
    g_pairs[idx].asianCacheDay     = 0;
    g_pairs[idx].asianCacheValid   = false;
    g_pairs[idx].asianCacheHigh    = 0.0;
@@ -2114,8 +2119,10 @@ void ResetMLGlobalState()
    g_mlState.shadowAcc       = 0.0;
    g_mlState.shadowLiftPct   = 0.0;
    g_mlState.shadowNetPlLift = 0.0;
-   g_mlState.readyToPromote  = false;
-   g_mlState.modelName       = "NONE";
+   g_mlState.readyToPromote      = false;
+   g_mlState.modelName           = "NONE";
+   g_mlState.effectiveMinWinProb = InpMLMinWinProb;
+   g_mlState.regimeConsecSL      = 0;
 }
 
 void LoadMLAdviceIfNeeded(const bool forceRead)
@@ -2170,6 +2177,16 @@ void LoadMLAdviceIfNeeded(const bool forceRead)
          g_mlState.shadowNetPlLift = StringToDouble(parts[12]);
          g_mlState.readyToPromote  = (StringToInteger(parts[13]) != 0);
          g_mlState.modelName       = parts[14];
+         if(cnt >= 16)
+         {
+            double dynT = StringToDouble(parts[15]);
+            g_mlState.effectiveMinWinProb = (dynT >= 0.45 && dynT <= 0.78) ? dynT : InpMLMinWinProb;
+         }
+         else
+         {
+            g_mlState.effectiveMinWinProb = InpMLMinWinProb;
+         }
+         g_mlState.regimeConsecSL  = (cnt >= 17) ? (int)StringToInteger(parts[16]) : 0;
          metaFound = true;
       }
       else if(parts[0] != "#META")
@@ -2233,7 +2250,7 @@ void AppendMLShadowLogRow(const ulong posId, const datetime openTime, const Pair
    }
 
    string dirStr  = (dir == ORDER_TYPE_BUY) ? "BUY" : "SELL";
-   string modeTag = InpMLShadowMode ? "SHADOW" : "ACTIVE";
+   string modeTag = g_mlShadowMode ? "SHADOW" : "ACTIVE";
    string row = StringFormat("%I64u;%s;%s;%s;%s;%d;%.2f;%.1f;%.1f;%.2f;%.2f;%.2f;%.4f;%s;%s;%d;%s\n",
                              posId,
                              TimeToString(openTime, TIME_DATE | TIME_SECONDS),
@@ -2572,16 +2589,22 @@ void AutopsyAndLearnSignalOutcome(PairContext &ctx, const datetime openTime, con
       ctx.learn.losses++;
       ctx.learn.consecLosses++;
       ctx.learn.consecWins = 0;
+      if(closeTime >= ctx.lastLossCloseTime)
+      {
+         ctx.lastLossCloseTime = closeTime;
+         ctx.lastLossDir       = (openDealType == DEAL_TYPE_BUY) ? 1 : -1;
+      }
 
-      // Circuit Breaker tracking for today's consecutive SL signals
+      // Circuit Breaker tracking for today's consecutive SL signals (Tighter on Weekend: max 2)
       if(closeTime >= GetDayStart(TimeCurrent()))
       {
          g_dailyStats.consecGlobalSLToday++;
-         if(g_circuitBreakerEnabled && InpMaxConsecGlobalLoss > 0 && g_dailyStats.consecGlobalSLToday >= InpMaxConsecGlobalLoss)
+         int effMaxConsecSL = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
+         if(g_circuitBreakerEnabled && effMaxConsecSL > 0 && g_dailyStats.consecGlobalSLToday >= effMaxConsecSL)
          {
             g_dailyStats.circuitBreakerUntil = closeTime + InpCircuitBreakerMinutes * 60;
-            PrintFormat("[CIRCUIT BREAKER] %d SL beruntun hari ini -> Jeda entry %d menit s/d %s WIB (Server %s)",
-                        g_dailyStats.consecGlobalSLToday, InpCircuitBreakerMinutes,
+            PrintFormat("[CIRCUIT BREAKER] %d SL beruntun hari ini (limit %d) -> Jeda entry %d menit s/d %s WIB (Server %s)",
+                        g_dailyStats.consecGlobalSLToday, effMaxConsecSL, InpCircuitBreakerMinutes,
                         TimeToString(ServerTimeToWIB(g_dailyStats.circuitBreakerUntil), TIME_MINUTES),
                         TimeToString(g_dailyStats.circuitBreakerUntil, TIME_MINUTES));
          }
@@ -2663,6 +2686,7 @@ void AutopsyAndLearnSignalOutcome(PairContext &ctx, const datetime openTime, con
       ctx.learn.wins++;
       ctx.learn.consecWins++;
       ctx.learn.consecLosses = 0;
+      ctx.lastLossDir        = 0;
 
       if(closeTime >= GetDayStart(TimeCurrent()))
          g_dailyStats.consecGlobalSLToday = 0;
@@ -5197,7 +5221,7 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
       return;
 
    FileWriteString(h, "{\n");
-   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.19\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
+   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.21\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
                                    InpMagicNumber, (long)nowUtc,
                                    TimeToString(nowSrv, TIME_DATE | TIME_SECONDS), srvOffset));
 
@@ -5229,7 +5253,10 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    (InpUseDynamicPairSLTP ? "true" : "false"),
                                    (InpSLPlusOnTP1Hit ? "true" : "false")));
 
-   FileWriteString(h, StringFormat("  \"mlEngine\": {\n    \"enabled\": %s,\n    \"shadowMode\": %s,\n    \"available\": %s,\n    \"isFresh\": %s,\n    \"phase\": \"%s\",\n    \"modelName\": \"%s\",\n    \"sampleCount\": %d,\n    \"targetSamples\": %d,\n    \"cvAcc\": %.4f,\n    \"cvAuc\": %.4f,\n    \"baselineWr\": %.4f,\n    \"simFilteredWr\": %.4f,\n    \"shadowEvaluated\": %d,\n    \"shadowAcc\": %.4f,\n    \"shadowLiftPct\": %.2f,\n    \"shadowNetPlLift\": %.2f,\n    \"readyToPromote\": %s,\n    \"minWinProb\": %.2f\n  },\n",
+   double telemetryMlMinProb = (g_mlState.available && g_mlState.isFresh && g_mlState.effectiveMinWinProb >= 0.45 && g_mlState.effectiveMinWinProb <= 0.78)
+                               ? g_mlState.effectiveMinWinProb
+                               : InpMLMinWinProb;
+   FileWriteString(h, StringFormat("  \"mlEngine\": {\n    \"enabled\": %s,\n    \"shadowMode\": %s,\n    \"available\": %s,\n    \"isFresh\": %s,\n    \"phase\": \"%s\",\n    \"modelName\": \"%s\",\n    \"sampleCount\": %d,\n    \"targetSamples\": %d,\n    \"cvAcc\": %.4f,\n    \"cvAuc\": %.4f,\n    \"baselineWr\": %.4f,\n    \"simFilteredWr\": %.4f,\n    \"shadowEvaluated\": %d,\n    \"shadowAcc\": %.4f,\n    \"shadowLiftPct\": %.2f,\n    \"shadowNetPlLift\": %.2f,\n    \"readyToPromote\": %s,\n    \"minWinProb\": %.2f,\n    \"baseMinWinProb\": %.2f,\n    \"regimeConsecSL\": %d\n  },\n",
                                    (InpEnableMLBridge ? "true" : "false"),
                                    (g_mlShadowMode ? "true" : "false"),
                                    (g_mlState.available ? "true" : "false"),
@@ -5247,7 +5274,9 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    g_mlState.shadowLiftPct,
                                    g_mlState.shadowNetPlLift,
                                    (g_mlState.readyToPromote ? "true" : "false"),
-                                   InpMLMinWinProb));
+                                   telemetryMlMinProb,
+                                   InpMLMinWinProb,
+                                   g_mlState.regimeConsecSL));
 
    // Open Positions (all positions on account, tagged with isEa)
    FileWriteString(h, "  \"openPositions\": [\n");
@@ -5713,7 +5742,7 @@ void ProcessTradingEngine()
       // SL-Only Cooldown (0 cooldown after TP win; wait after SL loss to prevent revenge trade)
       int effCooldownBars = g_dailyStats.minTargetReached ? MathMax(InpCooldownBars, 2) : InpCooldownBars;
       if(effTF == PERIOD_M1 && effCooldownBars > 0)
-         effCooldownBars = MathMax(3, effCooldownBars * 3);
+         effCooldownBars = MathMax(10, effCooldownBars * 10);
       if(g_pairs[i].lastLossCloseTime > 0 && effCooldownBars > 0)
       {
          int barsSinceLoss = iBarShift(sym, effTF, g_pairs[i].lastLossCloseTime, false);
@@ -5785,6 +5814,39 @@ void ProcessTradingEngine()
          continue;
       }
 
+      // Same-Direction SL Cooldown Guard: Block re-entering the same direction that just hit SL
+      int chosenDirSign = (chosenDir == ORDER_TYPE_BUY) ? 1 : -1;
+      if(InpSameDirSLCooldownMin > 0 && g_pairs[i].lastLossCloseTime > 0 && g_pairs[i].lastLossDir == chosenDirSign)
+      {
+         long elapsedSec = (long)(TimeCurrent() - g_pairs[i].lastLossCloseTime);
+         long needSec    = (long)InpSameDirSLCooldownMin * 60;
+         if(elapsedSec >= 0 && elapsedSec < needSec)
+         {
+            int remMin = (int)((needSec - elapsedSec + 59) / 60);
+            g_pairs[i].eval.statusNote = StringFormat("Same-Dir SL Cooldown (%dm)", remMin);
+            continue;
+         }
+      }
+
+      // Fibo Swing Invalidation Guard: Block entries fighting a broken Fibo swing (>105% retrace)
+      bool fiboSwingInvalidated = (g_pairs[i].eval.fibo.valid && g_pairs[i].eval.fibo.retraceRatio > 1.05 &&
+                                   ((chosenDir == ORDER_TYPE_SELL && !g_pairs[i].eval.fibo.isBullImpulse) ||
+                                    (chosenDir == ORDER_TYPE_BUY  &&  g_pairs[i].eval.fibo.isBullImpulse)));
+      if(fiboSwingInvalidated)
+      {
+         g_pairs[i].eval.statusNote = StringFormat("Fibo Invalidated (%.0f%%)", g_pairs[i].eval.fibo.retraceRatio * 100.0);
+         continue;
+      }
+
+      // Anti-Reversal LTF Structure Guard: Prevent stacking 2 layers against an active LTF reversal
+      bool isCounterLtf = ((chosenDir == ORDER_TYPE_SELL && g_pairs[i].eval.ltfStructure == "BULL") ||
+                           (chosenDir == ORDER_TYPE_BUY  && g_pairs[i].eval.ltfStructure == "BEAR"));
+      if(isCounterLtf && (isBtcWkndTurbo || g_pairs[i].learn.consecLosses >= 1))
+      {
+         g_pairs[i].eval.statusNote = StringFormat("Anti-Reversal Block (LTF:%s)", g_pairs[i].eval.ltfStructure);
+         continue;
+      }
+
       // Compute Tier Sizing & Runner Mode BEFORE exact at-risk capacity check
       int    reqLayers  = InpEntryLayers;
       double lotMult    = 1.0;
@@ -5802,6 +5864,14 @@ void ProcessTradingEngine()
          reqLayers = 1;
          lotMult   = 1.0;
          tierTag   = "NEWS-1L";
+         useRunner = false;
+      }
+      else if(isCounterLtf)
+      {
+         // Counter-LTF Structure Safety: strictly 1 Layer only (no 2-layer stacking into LTF pullback/reversal)
+         reqLayers = 1;
+         lotMult   = 1.0;
+         tierTag   = "COUNTER-1L";
          useRunner = false;
       }
       else if(InpEnableTieredEntry && chosenScore < requiredScore)
@@ -5856,22 +5926,25 @@ void ProcessTradingEngine()
       bool   hasMlPred = GetPairMLPrediction(sym, chosenDir, mlProb, mlVerdict);
       if(InpEnableMLBridge && hasMlPred && g_mlState.phase != "WARMUP")
       {
-         bool mlAllows = (mlProb >= InpMLMinWinProb);
+         double effMlThresh = (g_mlState.effectiveMinWinProb >= 0.45 && g_mlState.effectiveMinWinProb <= 0.78)
+                              ? g_mlState.effectiveMinWinProb
+                              : InpMLMinWinProb;
+         bool mlAllows = (mlProb >= effMlThresh && mlVerdict != "VETO");
          if(!g_mlShadowMode && !mlAllows)
          {
-            g_pairs[i].eval.statusNote = StringFormat("ML Veto (%.0f%%<%.0f%%)", mlProb * 100.0, InpMLMinWinProb * 100.0);
+            g_pairs[i].eval.statusNote = StringFormat("ML Veto (%.0f%%<%.0f%%)", mlProb * 100.0, effMlThresh * 100.0);
             if(InpVerboseLogs)
-               PrintFormat("[ML ACTIVE VETO] %s %s [%s S%d] diblokir Layer-2 ML | WinProb=%.1f%% < Min=%.1f%% | Model=%s (N=%d AUC=%.2f)",
+               PrintFormat("[ML ACTIVE VETO] %s %s [%s S%d] diblokir Layer-2 ML | WinProb=%.1f%% < DynMin=%.1f%% (BrakeSL=%d) | Model=%s (N=%d AUC=%.2f)",
                            sym, (chosenDir == ORDER_TYPE_BUY ? "BUY" : "SELL"), chosenMethod, chosenScore,
-                           mlProb * 100.0, InpMLMinWinProb * 100.0,
+                           mlProb * 100.0, effMlThresh * 100.0, g_mlState.regimeConsecSL,
                            g_mlState.modelName, g_mlState.sampleCount, g_mlState.cvAuc);
             continue;
          }
          else if(g_mlShadowMode && InpVerboseLogs)
          {
-            PrintFormat("[ML SHADOW] %s %s [%s S%d] | ML_Prob=%.1f%% (%s) | Phase=%s (%d/%d) | CV-AUC=%.2f | ShadowAcc=%.1f%% (%d graded)",
+            PrintFormat("[ML SHADOW] %s %s [%s S%d] | ML_Prob=%.1f%% vs DynMin=%.1f%% (%s) | Phase=%s (%d/%d) | CV-AUC=%.2f | ShadowAcc=%.1f%% (%d graded)",
                         sym, (chosenDir == ORDER_TYPE_BUY ? "BUY" : "SELL"), chosenMethod, chosenScore,
-                        mlProb * 100.0, (mlAllows ? "WOULD_ALLOW" : "WOULD_VETO"),
+                        mlProb * 100.0, effMlThresh * 100.0, (mlAllows ? "WOULD_ALLOW" : "WOULD_VETO"),
                         g_mlState.phase, g_mlState.sampleCount, g_mlState.targetSamples,
                         g_mlState.cvAuc, g_mlState.shadowAcc * 100.0, g_mlState.shadowEvaluated);
          }
