@@ -1,12 +1,12 @@
 //+------------------------------------------------------------------+
 //|                                   MultiPair_SmartFiboNews_EA.mq5 |
 //|   Multi-Pair & Multi-Method EA: SnR + Fibonacci + Forex News     |
-//|   v4.22: Anti-Reversal, Hydration-Safe CB & Autonomous ML Bridge |
+//|   v4.25: Core v2 + Isolated Exp Modules (LIQ_MSS / FVG / TREND)  |
 //+------------------------------------------------------------------+
 #property copyright "Multi-Pair Smart SnR, Fibo & News EA"
-#property version   "4.22"
-#property description "7-Pair & 9-Method MT5 EA: Fast M5 (XAU/BTC/GBPJPY) 4-TF + Asian ORB + Tiered Sizing + Free-Roll + Stepped/ATR Trailing"
-#property description "Dynamic ATR SL/TP (incl. XAU) | Early Risk Cut | USD Corr Guard | BTC 24/7 | Daily +300/+1500/-600 | VPS Hub Telemetry."
+#property version   "4.25"
+#property description "7-Pair Master Quant EA: Strategy Gate + Risk Sizing + SNR_BREAK_RETEST + Isolated Exp Modules (LIQ_SWEEP_MSS/FVG_MTF/TREND_PULLBACK)"
+#property description "Dynamic ATR/Struct SL/TP | Portfolio Open-Risk Cap | Proportional SL+ | USD Corr Guard | ML Bridge | VPS Hub Telemetry."
 
 #include <Trade\Trade.mqh>
 
@@ -53,25 +53,31 @@ input int                InpSlippagePoints         = 30;                        
 input ENUM_PIP_MODE      InpPipMode                = PIP_AUTO_DETECT;                                                 // Pip Calculation Mode
 input double             InpCustomPipPrice         = 0.10;                                                            // Custom 1 Pip Price (if Custom mode)
 
-input group "=== 2. Layering, Tiered Sizing & Free-Roll Pyramiding ==="
+input group "=== 2. Layering, Risk-Based Sizing & Free-Roll Pyramiding ==="
 input int                InpEntryLayers            = 2;                                                               // Base Layers per Signal Entry (2 Layar)
-input double             InpLotPerLayer            = 0.03;                                                            // Base Lot Size per Layer (0.03 Lot)
+input bool               InpUseRiskBasedLot        = true;                                                            // Use Risk-Based Position Sizing (false = Fixed InpLotPerLayer)
+input double             InpRiskPercentPerTrade    = 0.50;                                                            // Target Risk % Equity per Setup (Total All Layers, e.g. 0.50%)
+input double             InpMaxRiskPercentPerTrade = 1.50;                                                            // Hard Max Risk % Equity per Setup (Auto-1L / Block Extreme Pair)
+input double             InpMaxTotalOpenRiskPct    = 3.00;                                                            // Max Total Concurrent At-Risk Exposure % Equity (SL+ = 0 Risk)
+input double             InpMaxLotPerLayerCap      = 0.50;                                                            // Hard Max Lot Cap per Layer (Safety Ceiling)
+input double             InpLotPerLayer            = 0.03;                                                            // Fallback Fixed Lot Size per Layer (When InpUseRiskBasedLot=false)
 input bool               InpAllowAllPairsAtOnce    = true;                                                            // Allow Simultaneous Entry on All Pairs
-input bool               InpEnableTieredEntry      = true;                                                            // Tiered Entry: Tier B (1 Layer), Tier A (2L), Tier S (1.35x Lot)
+input bool               InpEnableTieredEntry      = true;                                                            // Tiered Entry: Tier B (1 Layer), Tier A (2L), Tier S (1.35x Risk/Lot)
 input int                InpTierBScoreOffset       = 6;                                                               // Tier B Window Below Required Score (e.g. 69..74 -> 1 Layer)
 input int                InpTierSMinScore          = 85;                                                              // Tier S Min Score (A+ Multi-Method + 3+ TF Alignment)
-input double             InpTierSLotMultiplier     = 1.35;                                                            // Tier S Lot Multiplier (0.03 -> 0.04 Lot/Layer)
+input double             InpTierSLotMultiplier     = 1.35;                                                            // Tier S Risk/Lot Multiplier (1.35x Target Risk)
 input bool               InpEnableFreeRollReEntry  = true;                                                            // Allow Free-Roll Re-Entry When Existing Layers Are SL+ Protected
 input int                InpMaxCyclesPerSymbol     = 2;                                                               // Max Active Cycles per Symbol (Only When Cycle 1 Is Risk-Free)
 input bool               InpEnableUsdCorrGuard     = true;                                                            // Limit Simultaneous At-Risk Pairs in Same USD Direction
 input int                InpMaxSameUsdDirPairs     = 3;                                                               // Max At-Risk Pairs Sharing Same USD Direction
 
-input group "=== 3. Daily Profit Target (Min $3 / Mid $8 / Max $15) & Max Loss ($6) ==="
+input group "=== 3. Daily Profit Target & Max Loss Limits (Amount + % Equity) ==="
 input bool               InpEnableDailyLimits      = true;                                                            // Enable Daily Profit & Loss Limits
 input double             InpDailyMinProfitTarget   = 300.0;                                                           // Daily Minimum Profit Target (300 Cent = $3 USD)
 input double             InpDailyMidProfitTarget   = 800.0;                                                           // Daily Mid Profit Target (800 Cent = $8 USD -> Mode Santai Ketat)
 input double             InpDailyProfitTarget      = 1500.0;                                                          // Daily Max Profit Target (1500 Cent = $15 USD)
-input double             InpMaxDailyLossAmount     = 600.0;                                                           // Max Daily Loss Limit (600 Cent = $6 USD)
+input double             InpMaxDailyLossAmount     = 600.0;                                                           // Max Daily Loss Cap Amount (600 Cent = $6 USD)
+input double             InpMaxDailyLossPct        = 3.00;                                                            // Max Daily Loss % of Day-Start Balance (0 = Disabled; Takes Min w/ Amount)
 input bool               InpAutoCloseOnDailyLimit  = true;                                                            // Auto-Close All Positions When Target/Loss Hit
 
 input group "=== 4. Dynamic Per-Pair SL/TP, Early Risk Cut & Stepped/ATR Trailing ==="
@@ -88,7 +94,8 @@ input double             InpEarlyRiskRemainPct     = 0.35;                      
 input bool               InpEnableAutoSLPlus       = true;                                             // Enable Auto Move to SL+ on TP1 Hit
 input bool               InpSLPlusOnTP1Hit         = true;                                             // Trigger SL+ Automatically When Layer 1 Hits TP1
 input double             InpSLPlusTriggerPips      = 60.0;                                             // Fallback Min Profit to Activate SL+ Ref XAUUSD (60 Pips = TP1)
-input double             InpSLPlusDistancePips     = 2.0;                                              // Initial SL+ Floor from Entry (2.0 Pips = 20 Points)
+input double             InpSLPlusDistancePips     = 2.0;                                              // Initial SL+ Min Floor from Entry (2.0 Pips = 20 Points)
+input double             InpSLPlusMinLockPctTP1    = 0.20;                                             // v4.24 Proportional SL+ Floor on TP1 Hit (0.20 = Lock >=20% of TP1; 0=Flat)
 input bool               InpEnableStepTrailingL2   = true;                                             // Stepped Profit Lock + ATR Trailing for Layer 2 After TP1
 input double             InpTrailAtrMultiplier     = 1.10;                                             // ATR Multiplier for Post-TP1 Runner Trailing
 input bool               InpEnableSmartReversalExit= true;                                             // Smart Cut-Loss on Strong Opposing Signal Before Full SL
@@ -116,11 +123,37 @@ input bool               InpEnableMethodBBReversal = true;                      
 input bool               InpEnableMethodEngulfPA   = true;                                             // Method 8: Price Action Engulfing at EMA/SnR/Fibo
 input bool               InpEnableMethodSessionORB = true;                                             // Method 9: Asian Range Sweep & London/NY Opening Breakout
 
-input group "=== 6. Support & Resistance (SnR) Tool ==="
+input group "=== 5b. Strategy Entry Gate (v4.23 Data-Driven Whitelist / Blocklist) ==="
+input bool               InpEnableStrategyGate     = true;                                             // Enable Final Strategy-Label Entry Gate (Preserves MTF_MULTI Confluence)
+input bool               InpAllowStrat_MTF_MULTI   = true;                                             // Allow MTF_MULTI (Core - Stage 0: +177.77 USC, PF 6.92)
+input bool               InpAllowStrat_SNR_BOUNCE  = true;                                             // Allow SNR_BOUNCE (Core - Stage 0: +99.43 USC, 100% WR)
+input bool               InpAllowStrat_TREND_FIBO  = true;                                             // Allow TREND+FIBO (Core - Stage 0: +69.06 USC, PF 2.73)
+input bool               InpAllowStrat_TREND_FIBO_SNR = true;                                          // Allow TREND+FIBO+SNR (Core - Stage 0 Non-XAG: +29.61 USC, PF 1.29)
+input bool               InpAllowStrat_SNR_BREAK   = true;                                             // Allow SNR_BREAK (Monitor/Revise Stage 2 - 78.6% WR)
+input bool               InpAllowStrat_EMA_MOMENTUM= true;                                             // Allow EMA_MOMENTUM (Monitor - Stage 0: +19.14 USC)
+input bool               InpAllowStrat_SESSION_ORB = true;                                             // Allow SESSION_ORB / ORB+CONFL
+input bool               InpAllowStrat_BB_REVERSAL = true;                                             // Allow BB_REVERSAL
+input bool               InpAllowStrat_ENGULF_PA   = false;                                            // Allow ENGULF_PA (DISABLED - Stage 0: 0/6, -98.05 USC)
+input bool               InpAllowStrat_SWEEP_CONFL = false;                                            // Allow SWEEP+CONFL (DISABLED - Stage 0: 0/4, -79.84 USC)
+input bool               InpAllowStrat_FIBO_SNR_SAFE = false;                                          // Allow FIBO+SNR+SAFE (DISABLED - Stage 0: 0/2, -21.62 USC)
+input bool               InpAllowStrat_LIQ_SWEEP   = false;                                            // Allow LIQ_SWEEP (DISABLED - Stage 0: 0/2, -10.50 USC)
+
+input group "=== 5c. Experimental Strategies (v4.25 - Isolated, Default OFF for Backtest/Demo) ==="
+input bool               InpEnableExp_LIQ_SWEEP_MSS   = false;                                         // Exp 1: Liquidity Sweep + Market Structure Shift + Displacement + Retest
+input bool               InpEnableExp_FVG_MTF         = false;                                         // Exp 2: HTF Trend + Displacement + Fair Value Gap (FVG) Retracement
+input bool               InpEnableExp_TREND_PULLBACK  = false;                                         // Exp 3: H1 EMA 50/200 Trend + EMA 21/50 Pullback + Structure Candle
+input double             InpExpMinRR                  = 1.50;                                          // Min Risk/Reward Ratio for Experimental Modules (TP1>=1.5R, TP2>=2.2R)
+input bool               InpExpUseStructSL            = true;                                          // Anchor Experimental SL to Structure Invalidation ([0.65x..1.05x dynSL])
+
+input group "=== 6. Support & Resistance (SnR) Tool & SNR_BREAK_RETEST ==="
 input bool               InpDrawSnROnChart         = true;                                             // Draw Support & Resistance Lines on Chart
 input int                InpSnRLookbackBars        = 120;                                              // SnR Pivot Lookback Bars (Entry TF)
 input int                InpSnRPivotStrength       = 3;                                                // SnR Fractal Pivot Confirmation Bars
 input double             InpSnRZoneAtrWidth        = 0.45;                                             // SnR Touch/Bounce Zone Width (x ATR)
+input bool               InpSnRBreakRequireRetest  = true;                                             // v4.24 Require Breakout Close + Retest + Rejection (SNR_BREAK_RETEST)
+input int                InpSnRBreakRetestMaxBars  = 10;                                               // Max Bars After Breakout Close for Valid SBR/RBS Retest (3..20)
+input double             InpSnRBreakMinRR          = 1.50;                                             // Min Risk/Reward Ratio for SNR_BREAK_RETEST (Headroom + TP1 >= 1.5x SL)
+input bool               InpSnRBreakUseStructSL    = true;                                             // Anchor SNR_BREAK_RETEST SL to Broken SnR / Retest Wick Structure
 
 input group "=== 7. Auto-Fibonacci Retracement Tool ==="
 input bool               InpUseFiboConfluence      = true;                                             // Enable Fibonacci Scoring
@@ -203,6 +236,11 @@ struct SnRInfo
    bool   sellBounce;
    bool   buyBreakout;
    bool   sellBreakout;
+   bool   buyBreakRetest;
+   bool   sellBreakRetest;
+   double breakStructLevel;
+   double breakInvalidPrice;
+   double nextOpposingSnR;
    string label;
 };
 
@@ -262,6 +300,8 @@ struct SignalEvaluation
    double     spreadPips;
    double     emaDistAtr;
    double     wickRatio;
+   double     expInvalidPriceBuy;
+   double     expInvalidPriceSell;
    SnRInfo    snr;
    FiboInfo   fibo;
    NewsStatus news;
@@ -1006,6 +1046,11 @@ void ResetSnR(SnRInfo &s)
    s.sellBounce        = false;
    s.buyBreakout       = false;
    s.sellBreakout      = false;
+   s.buyBreakRetest    = false;
+   s.sellBreakRetest   = false;
+   s.breakStructLevel  = 0.0;
+   s.breakInvalidPrice = 0.0;
+   s.nextOpposingSnR   = 0.0;
    s.label             = "N/A";
 }
 
@@ -1331,6 +1376,18 @@ int OnInit()
       Print("[INIT ERROR] InpMLMinWinProb harus 0.40..0.90 dan InpSameDirSLCooldownMin >= 0.");
       return INIT_PARAMETERS_INCORRECT;
    }
+   if(InpRiskPercentPerTrade < 0.05 || InpRiskPercentPerTrade > 5.0 ||
+      InpMaxRiskPercentPerTrade < InpRiskPercentPerTrade || InpMaxRiskPercentPerTrade > 10.0 ||
+      InpMaxTotalOpenRiskPct < 0.0 || InpMaxTotalOpenRiskPct > 25.0 ||
+      InpMaxLotPerLayerCap < 0.01 || InpMaxDailyLossPct < 0.0 || InpMaxDailyLossPct > 50.0 ||
+      InpSLPlusMinLockPctTP1 < 0.0 || InpSLPlusMinLockPctTP1 > 0.65 ||
+      InpSnRBreakRetestMaxBars < 2 || InpSnRBreakRetestMaxBars > 30 ||
+      InpSnRBreakMinRR < 1.0 || InpSnRBreakMinRR > 4.0 ||
+      InpExpMinRR < 1.0 || InpExpMinRR > 4.0)
+   {
+      Print("[INIT ERROR] Parameter Risk-Based Sizing / SNR_BREAK_RETEST / Exp Modules v4.25 tidak valid.");
+      return INIT_PARAMETERS_INCORRECT;
+   }
 
    g_trade.SetExpertMagicNumber(InpMagicNumber);
    g_trade.SetDeviationInPoints((ulong)InpSlippagePoints);
@@ -1402,6 +1459,8 @@ int OnInit()
    EventSetTimer(1);
 
    string acctCcyInit = AccountInfoString(ACCOUNT_CURRENCY);
+   double initCapBase = GetRiskCapitalBase();
+   double initEffLoss = GetEffectiveDailyMaxLossAmount();
    string loadedList  = "";
    string slTpMapList = "";
    for(int i = 0; i < g_pairCount; i++)
@@ -1413,30 +1472,55 @@ int OnInit()
       GetPairDynamicSLTP(s, dSL, dTP1, dTP2);
 
       MqlTick initTick;
-      double  normLot = NormalizeLayerLot(s, InpLotPerLayer);
       string  pairMap = StringFormat("%.0fp/%.0fp/%.0fp", dSL, dTP1, dTP2);
-      if(SymbolInfoTick(s, initTick) && initTick.bid > 0.0 && normLot > 0.0)
+      if(SymbolInfoTick(s, initTick) && initTick.bid > 0.0)
       {
-         double slPrf = 0.0;
-         double slD   = PipsToPrice(s, dSL);
-         if(OrderCalcProfit(ORDER_TYPE_SELL, s, normLot, initTick.bid, NormalizePrice(s, initTick.bid + slD), slPrf))
-            pairMap = StringFormat("%.0fp/%.0fp/%.0fp(SL:%.1f)", dSL, dTP1, dTP2, slPrf);
+         double slD = PipsToPrice(s, dSL);
+         if(InpUseRiskBasedLot)
+         {
+            int    estL   = InpEntryLayers;
+            double estLot = 0.0, estRisk = 0.0;
+            string estBlk = "";
+            if(ComputeRiskBasedSizing(s, ORDER_TYPE_SELL, initTick.bid, NormalizePrice(s, initTick.bid + slD), slD,
+                                      1.0, estL, estLot, estRisk, estBlk))
+            {
+               double estPct = (initCapBase > 0.0) ? (estRisk / initCapBase * 100.0) : 0.0;
+               pairMap = StringFormat("%.0fp/%.0fp/%.0fp(%dLx%.2f=-%.1f/%.2f%%)",
+                                      dSL, dTP1, dTP2, estL, estLot, estRisk, estPct);
+            }
+            else
+               pairMap = StringFormat("%.0fp/%.0fp/%.0fp(BLOCK:%s)", dSL, dTP1, dTP2, estBlk);
+         }
+         else
+         {
+            double normLot = NormalizeLayerLot(s, InpLotPerLayer);
+            double slPrf   = 0.0;
+            if(normLot > 0.0 && OrderCalcProfit(ORDER_TYPE_SELL, s, normLot, initTick.bid, NormalizePrice(s, initTick.bid + slD), slPrf))
+               pairMap = StringFormat("%.0fp/%.0fp/%.0fp(SL:%.1f)", dSL, dTP1, dTP2, slPrf);
+         }
       }
       slTpMapList += (i > 0 ? " | " : "") + s + ":" + pairMap;
    }
 
    string fastM5Tag = (InpEnableXauFastMTF && InpEnableFastMtfBtcGbpJpy) ? "XAU+BTC+GBPJPY"
                       : (InpEnableXauFastMTF ? "XAU" : (InpEnableFastMtfBtcGbpJpy ? "BTC+GBPJPY" : "OFF"));
-   PrintFormat("[INIT OK] Multi-Pair Master Quant EA v4.22 aktif | Pairs(%d): %s | FastM5=%s | Methods=9(+AsianORB) | Tiered=%s | FreeRoll=%s | UsdGuard=%d | TrailL2=%s | EarlyCut=%s | Daily=+%.0f/+%.0f/+%.0f/-%.0f | TelemetryBridge=ON",
-               g_pairCount, loadedList, fastM5Tag,
-               (InpEnableTieredEntry ? "ON" : "OFF"),
-               (InpEnableFreeRollReEntry ? "ON" : "OFF"),
-               (InpEnableUsdCorrGuard ? InpMaxSameUsdDirPairs : 0),
-               (InpEnableStepTrailingL2 ? "ON" : "OFF"),
-               (InpEnableEarlyRiskCut ? "ON" : "OFF"),
-               InpDailyMinProfitTarget, InpDailyMidProfitTarget, InpDailyProfitTarget, InpMaxDailyLossAmount);
-   PrintFormat("[INIT SL/TP-MAP] Dynamic SL/TP1/TP2 @ %.2f Lot (%s) -> %s",
-               InpLotPerLayer, acctCcyInit, slTpMapList);
+   string sizingTag = InpUseRiskBasedLot
+                      ? StringFormat("RISK(%.2f%%/Max%.2f%%/Open%.1f%%)", InpRiskPercentPerTrade, InpMaxRiskPercentPerTrade, InpMaxTotalOpenRiskPct)
+                      : StringFormat("FIXED(%.2f)", InpLotPerLayer);
+   string expTag = "";
+   if(InpEnableExp_LIQ_SWEEP_MSS)  expTag += (expTag != "" ? "+" : "") + "LIQ_MSS";
+   if(InpEnableExp_FVG_MTF)        expTag += (expTag != "" ? "+" : "") + "FVG_MTF";
+   if(InpEnableExp_TREND_PULLBACK) expTag += (expTag != "" ? "+" : "") + "TREND_PB";
+   if(expTag == "") expTag = "OFF";
+   PrintFormat("[INIT OK] Multi-Pair Master Quant EA v4.25 aktif | Pairs(%d): %s | FastM5=%s | Sizing=%s | StratGate=%s | BreakRetest=%s(MinRR=%.2f) | Exp=%s | PropSL+=%.0f%% | Daily=+%.0f/+%.0f/+%.0f/-%.1f(%.1f%%)",
+               g_pairCount, loadedList, fastM5Tag, sizingTag,
+               (InpEnableStrategyGate ? "ON" : "OFF"),
+               (InpSnRBreakRequireRetest ? "ON" : "OFF"), InpSnRBreakMinRR,
+               expTag, InpSLPlusMinLockPctTP1 * 100.0,
+               InpDailyMinProfitTarget, InpDailyMidProfitTarget, InpDailyProfitTarget,
+               initEffLoss, InpMaxDailyLossPct);
+   PrintFormat("[INIT SL/TP-MAP] Dynamic SL/TP1/TP2 (%s | Cap=%.2f %s) -> %s",
+               sizingTag, initCapBase, acctCcyInit, slTpMapList);
 
    return INIT_SUCCEEDED;
 }
@@ -1724,6 +1808,241 @@ int CountTotalAtRiskPositions()
          count++;
    }
    return count;
+}
+
+//+------------------------------------------------------------------+
+//| v4.23 Strategy Entry Gate (Final Method-Label Whitelist/Block)   |
+//+------------------------------------------------------------------+
+bool IsStrategyAllowedForEntry(const string methodName)
+{
+   if(!InpEnableStrategyGate)
+      return true;
+   if(methodName == "MTF_MULTI")      return InpAllowStrat_MTF_MULTI;
+   if(methodName == "SNR_BOUNCE")     return InpAllowStrat_SNR_BOUNCE;
+   if(methodName == "TREND+FIBO")     return InpAllowStrat_TREND_FIBO;
+   if(methodName == "TREND+FIBO+SNR") return InpAllowStrat_TREND_FIBO_SNR;
+   if(methodName == "SNR_BREAK" || methodName == "SNR_BREAK_RETEST")
+      return InpAllowStrat_SNR_BREAK;
+   if(methodName == "EMA_MOMENTUM")   return InpAllowStrat_EMA_MOMENTUM;
+   if(methodName == "SESSION_ORB" || methodName == "ORB+CONFL")
+      return InpAllowStrat_SESSION_ORB;
+   if(methodName == "BB_REVERSAL")    return InpAllowStrat_BB_REVERSAL;
+   if(methodName == "ENGULF_PA")      return InpAllowStrat_ENGULF_PA;
+   if(methodName == "SWEEP+CONFL")    return InpAllowStrat_SWEEP_CONFL;
+   if(methodName == "FIBO+SNR+SAFE")  return InpAllowStrat_FIBO_SNR_SAFE;
+   if(methodName == "LIQ_SWEEP")      return InpAllowStrat_LIQ_SWEEP;
+   if(methodName == "LIQ_SWEEP_MSS")  return InpEnableExp_LIQ_SWEEP_MSS;
+   if(methodName == "FVG_MTF")        return InpEnableExp_FVG_MTF;
+   if(methodName == "TREND_PULLBACK") return InpEnableExp_TREND_PULLBACK;
+   return true;
+}
+
+bool IsExperimentalStrategyName(const string methodName)
+{
+   return (methodName == "LIQ_SWEEP_MSS" ||
+           methodName == "FVG_MTF" ||
+           methodName == "TREND_PULLBACK");
+}
+
+//+------------------------------------------------------------------+
+//| v4.23 Risk-Based Capital, Daily % Cap & Portfolio Open-Risk Calc |
+//+------------------------------------------------------------------+
+double GetRiskCapitalBase()
+{
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
+   if(bal > 0.0 && eq > 0.0)
+      return MathMin(bal, eq);
+   return MathMax(bal, eq);
+}
+
+double GetEffectiveDailyMaxLossAmount()
+{
+   double limit = InpMaxDailyLossAmount;
+   if(InpMaxDailyLossPct > 0.0)
+   {
+      double balNow      = AccountInfoDouble(ACCOUNT_BALANCE);
+      double dayStartBal = balNow - g_dailyStats.realizedPLToday;
+      if(dayStartBal <= 0.0)
+         dayStartBal = balNow;
+      if(dayStartBal > 0.0)
+      {
+         double pctLimit = dayStartBal * (InpMaxDailyLossPct / 100.0);
+         if(limit <= 0.0 || pctLimit < limit)
+            limit = pctLimit;
+      }
+   }
+   return limit;
+}
+
+double EstimateLossForOneLot(const string sym, const ENUM_ORDER_TYPE orderType,
+                             const double entryPrice, const double slPrice, const double slDist)
+{
+   double loss1 = 0.0;
+   if(entryPrice > 0.0 && slPrice > 0.0 &&
+      OrderCalcProfit(orderType, sym, 1.0, entryPrice, slPrice, loss1) && loss1 < 0.0)
+      return MathAbs(loss1);
+
+   double tickSize = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+   double tickVal  = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE_LOSS);
+   if(tickVal <= 0.0)
+      tickVal = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE);
+   if(tickSize > 0.0 && tickVal > 0.0 && slDist > 0.0)
+      return (slDist / tickSize) * tickVal;
+
+   return 0.0;
+}
+
+double ComputeTotalOpenRiskMoney()
+{
+   double totalRisk = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if((ulong)PositionGetInteger(POSITION_MAGIC) != InpMagicNumber) continue;
+
+      string sym = PositionGetString(POSITION_SYMBOL);
+      double ts  = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
+      if(ts <= 0.0) ts = SymbolInfoDouble(sym, SYMBOL_POINT);
+
+      ENUM_POSITION_TYPE pType = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+      double openP = PositionGetDouble(POSITION_PRICE_OPEN);
+      double slP   = PositionGetDouble(POSITION_SL);
+      double vol   = PositionGetDouble(POSITION_VOLUME);
+      if(vol <= 0.0 || openP <= 0.0)
+         continue;
+
+      if(IsPositionSLProtected(pType, openP, slP, ts))
+         continue;
+
+      ENUM_ORDER_TYPE oType = (pType == POSITION_TYPE_BUY) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+      if(slP > 0.0)
+      {
+         double posLoss = 0.0;
+         if(OrderCalcProfit(oType, sym, vol, openP, slP, posLoss) && posLoss < 0.0)
+            totalRisk += MathAbs(posLoss);
+         else
+         {
+            double slDist = MathAbs(openP - slP);
+            totalRisk += EstimateLossForOneLot(sym, oType, openP, slP, slDist) * vol;
+         }
+      }
+      else
+      {
+         double dSL = 0.0, dTP1 = 0.0, dTP2 = 0.0;
+         GetPairDynamicSLTP(sym, dSL, dTP1, dTP2);
+         double estDist = PipsToPrice(sym, dSL);
+         double estSlP  = (oType == ORDER_TYPE_BUY) ? NormalizePrice(sym, openP - estDist)
+                                                    : NormalizePrice(sym, openP + estDist);
+         totalRisk += EstimateLossForOneLot(sym, oType, openP, estSlP, estDist) * vol;
+      }
+   }
+   return totalRisk;
+}
+
+bool ComputeRiskBasedSizing(const string sym, const ENUM_ORDER_TYPE orderType,
+                            const double entryPrice, const double slPrice, const double slDist,
+                            const double lotMult, int &layersInOut,
+                            double &lotOut, double &plannedRiskMoneyOut, string &blockReasonOut)
+{
+   lotOut              = 0.0;
+   plannedRiskMoneyOut = 0.0;
+   blockReasonOut      = "";
+
+   double baseCapital = GetRiskCapitalBase();
+   if(baseCapital <= 0.0)
+   {
+      blockReasonOut = "Invalid Equity";
+      return false;
+   }
+
+   double lossPer1Lot = EstimateLossForOneLot(sym, orderType, entryPrice, slPrice, slDist);
+   if(lossPer1Lot <= 0.0)
+   {
+      blockReasonOut = "CalcSLRisk Err";
+      return false;
+   }
+
+   double minVol  = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN);
+   double maxVol  = SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX);
+   double stepVol = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP);
+   if(minVol <= 0.0)  minVol  = 0.01;
+   if(maxVol <= 0.0)  maxVol  = 100.0;
+   if(stepVol <= 0.0) stepVol = 0.01;
+
+   double lossPerMinVol = lossPer1Lot * minVol;
+   double clampedMult   = MathMax(0.50, MathMin(2.00, lotMult));
+
+   double targetRiskMoney = baseCapital * (InpRiskPercentPerTrade / 100.0) * clampedMult;
+   double maxRiskMoney    = baseCapital * (InpMaxRiskPercentPerTrade / 100.0);
+
+   double effDailyMaxLoss = GetEffectiveDailyMaxLossAmount();
+   if(InpEnableDailyLimits && effDailyMaxLoss > 0.0)
+   {
+      double dailySetupCap = effDailyMaxLoss * 0.45;
+      if(dailySetupCap < maxRiskMoney)
+         maxRiskMoney = dailySetupCap;
+   }
+   if(targetRiskMoney > maxRiskMoney)
+      targetRiskMoney = maxRiskMoney;
+
+   // Portfolio Total Open At-Risk Exposure Cap
+   double curOpenRisk   = ComputeTotalOpenRiskMoney();
+   double maxOpenRisk   = (InpMaxTotalOpenRiskPct > 0.0)
+                          ? (baseCapital * (InpMaxTotalOpenRiskPct / 100.0))
+                          : 1e12;
+   double remOpenBudget = maxOpenRisk - curOpenRisk;
+
+   if(remOpenBudget < lossPerMinVol)
+   {
+      blockReasonOut = StringFormat("OpenRisk %.1f/%.1f%%",
+                                    (curOpenRisk / baseCapital) * 100.0, InpMaxTotalOpenRiskPct);
+      return false;
+   }
+
+   double hardCap      = MathMin(maxRiskMoney, remOpenBudget);
+   double targetBudget = MathMin(targetRiskMoney, hardCap);
+
+   // Hard safety guard: never enter if even 1 layer x minVol exceeds hardCap (blocks XAGUSD-like risk explosions)
+   if(lossPerMinVol > hardCap + 1e-6)
+   {
+      blockReasonOut = StringFormat("MinLot Risk %.2f%%>%.2f%%",
+                                    (lossPerMinVol / baseCapital) * 100.0,
+                                    (hardCap / baseCapital) * 100.0);
+      return false;
+   }
+
+   // Auto-downscale layer count if minVol across multiple layers breaches hardCap or exceeds 1.6x targetBudget
+   while(layersInOut > 1 &&
+         (lossPerMinVol * (double)layersInOut > hardCap + 1e-6 ||
+          lossPerMinVol * (double)layersInOut > targetBudget * 1.60))
+   {
+      layersInOut--;
+   }
+
+   double maxLotCap = MathMin(maxVol, InpMaxLotPerLayerCap);
+   double rawLot    = (targetBudget / (double)layersInOut) / lossPer1Lot;
+   double lot       = NormalizeLayerLot(sym, MathMin(rawLot, maxLotCap));
+
+   // Verify final lot strictly respects hardCap (step down if minVol/rounding nudged above cap)
+   while(lot > minVol + 1e-9 && (lot * lossPer1Lot * (double)layersInOut) > hardCap + 1e-6)
+      lot = NormalizeLayerLot(sym, lot - stepVol);
+
+   while(layersInOut > 1 && (lot * lossPer1Lot * (double)layersInOut) > hardCap + 1e-6)
+      layersInOut--;
+
+   if((lot * lossPer1Lot * (double)layersInOut) > hardCap + 1e-6)
+   {
+      blockReasonOut = StringFormat("RiskCap %.2f%%>%.2f%%",
+                                    ((lot * lossPer1Lot * (double)layersInOut) / baseCapital) * 100.0,
+                                    (hardCap / baseCapital) * 100.0);
+      return false;
+   }
+
+   lotOut              = lot;
+   plannedRiskMoneyOut = lot * lossPer1Lot * (double)layersInOut;
+   return true;
 }
 
 void RecordPositionRiskMeta(const ulong posId, const double slPips, const double tp1Pips)
@@ -3169,6 +3488,7 @@ void UpdateDailyPLAndCheckLimits()
 
    if(InpEnableDailyLimits)
    {
+      double effDailyMaxLoss = GetEffectiveDailyMaxLossAmount();
       if(g_dailyStats.realizedPLToday >= InpDailyProfitTarget ||
          g_dailyStats.totalPLToday    >= InpDailyProfitTarget)
       {
@@ -3179,14 +3499,15 @@ void UpdateDailyPLAndCheckLimits()
                                                  g_dailyStats.totalPLToday, InpDailyProfitTarget));
          }
       }
-      else if(g_dailyStats.realizedPLToday <= -InpMaxDailyLossAmount ||
-              g_dailyStats.totalPLToday    <= -InpMaxDailyLossAmount)
+      else if(effDailyMaxLoss > 0.0 &&
+              (g_dailyStats.realizedPLToday <= -effDailyMaxLoss ||
+               g_dailyStats.totalPLToday    <= -effDailyMaxLoss))
       {
          g_dailyStats.lossLimitReached = true;
          if(InpAutoCloseOnDailyLimit && CountTotalMyOpenPositions() > 0)
          {
             CloseAllMyOpenPositions(StringFormat("Batas Max Loss Harian Tercapai (%.2f <= -%.2f)",
-                                                 g_dailyStats.totalPLToday, InpMaxDailyLossAmount));
+                                                 g_dailyStats.totalPLToday, effDailyMaxLoss));
          }
       }
       else if(InpDailyMinProfitTarget > 0.0 && g_dailyStats.minTargetReached && CountTotalMyOpenPositions() > 0)
@@ -3582,38 +3903,129 @@ void ComputeSupportResistance(const string sym, const double atr1,
          snr.sellBounce = true;
    }
 
-   // 2. SnR Breakout / SBR-RBS Retest Detection:
-   //    BUY Breakout: bar[2] was below Resistance, bar[1] broke and closed above Resistance (or RBS retest of broken resistance)
+   // 2. SnR Breakout + Retest + Rejection Detection (v4.24 SNR_BREAK_RETEST):
+   //    Requires: (a) confirmed prior breakout candle close within InpSnRBreakRetestMaxBars,
+   //              (b) pullback retest into broken SnR zone without invalidation,
+   //              (c) rejection wick or strong directional close on bar[1],
+   //              (d) records structure invalidation & nearest opposing SnR wall for Min R:R check.
+   double range1     = high1 - low1;
+   double body1      = MathAbs(close1 - open1);
+   double lowerWick1 = MathMin(open1, close1) - low1;
+   double upperWick1 = high1 - MathMax(open1, close1);
+   int    maxRetestB = MathMin(count - 2, MathMax(3, InpSnRBreakRetestMaxBars + 1));
+
+   //    BUY Breakout / RBS Retest
    for(int i = 0; i < nHighs; i++)
    {
       double rLvl = pivHighs[i];
-      bool freshBreak = (close2 <= rLvl && close1 > rLvl + 0.08 * atr1 && (close1 - rLvl) <= 0.90 * atr1 && close1 > open1);
-      bool rbsRetest  = (close2 > rLvl && low1 <= rLvl + zoneWidth * 0.6 && low1 >= rLvl - zoneWidth * 0.5 && close1 > rLvl && close1 > open1);
-      if(freshBreak || rbsRetest)
+      bool bullReject = (range1 > 0.0 && close1 > open1 &&
+                         (lowerWick1 >= MathMax(body1 * 0.35, range1 * 0.22) ||
+                          (body1 >= range1 * 0.45 && upperWick1 <= body1 * 0.35)));
+      bool retestTouch = (close2 > rLvl &&
+                          low1 <= rLvl + zoneWidth * 0.65 &&
+                          low1 >= rLvl - zoneWidth * 0.60 &&
+                          close1 > rLvl + 0.04 * atr1 &&
+                          (close1 - rLvl) <= 1.15 * atr1);
+
+      bool priorBreakOK = false;
+      if(retestTouch && bullReject)
       {
-         snr.buyBreakout = true;
+         for(int b = 2; b <= maxRetestB; b++)
+         {
+            if(rates[b].close < rLvl - zoneWidth * 0.80)
+               break; // Collapsed deep back below broken resistance before this retest
+            if(rates[b].close > rLvl + 0.08 * atr1 && rates[b + 1].close <= rLvl)
+            {
+               priorBreakOK = true;
+               break;
+            }
+         }
+      }
+
+      bool rbsConfirmed = (retestTouch && bullReject && priorBreakOK);
+      bool legacyBreak  = (!InpSnRBreakRequireRetest &&
+                           ((close2 <= rLvl && close1 > rLvl + 0.08 * atr1 && (close1 - rLvl) <= 0.90 * atr1 && close1 > open1) ||
+                            (close2 > rLvl && low1 <= rLvl + zoneWidth * 0.6 && low1 >= rLvl - zoneWidth * 0.5 && close1 > rLvl && close1 > open1)));
+
+      if(rbsConfirmed || legacyBreak)
+      {
+         snr.buyBreakout       = true;
+         snr.buyBreakRetest    = rbsConfirmed;
+         snr.breakStructLevel  = NormalizePrice(sym, rLvl);
+         snr.breakInvalidPrice = NormalizePrice(sym, MathMin(low1, rLvl));
+
+         double nextResAbove = 1e18;
+         for(int j = 0; j < nHighs; j++)
+         {
+            if(pivHighs[j] > close1 + 0.25 * atr1 && pivHighs[j] < nextResAbove)
+               nextResAbove = pivHighs[j];
+         }
+         snr.nextOpposingSnR = (nextResAbove < 1e17) ? NormalizePrice(sym, nextResAbove) : 0.0;
          break;
       }
    }
 
-   //    SELL Breakout: bar[2] was above Support, bar[1] broke and closed below Support (or SBR retest of broken support)
+   //    SELL Breakout / SBR Retest
    for(int i = 0; i < nLows; i++)
    {
       double sLvl = pivLows[i];
-      bool freshBreak = (close2 >= sLvl && close1 < sLvl - 0.08 * atr1 && (sLvl - close1) <= 0.90 * atr1 && close1 < open1);
-      bool sbrRetest  = (close2 < sLvl && high1 >= sLvl - zoneWidth * 0.6 && high1 <= sLvl + zoneWidth * 0.5 && close1 < sLvl && close1 < open1);
-      if(freshBreak || sbrRetest)
+      bool bearReject = (range1 > 0.0 && close1 < open1 &&
+                         (upperWick1 >= MathMax(body1 * 0.35, range1 * 0.22) ||
+                          (body1 >= range1 * 0.45 && lowerWick1 <= body1 * 0.35)));
+      bool retestTouch = (close2 < sLvl &&
+                          high1 >= sLvl - zoneWidth * 0.65 &&
+                          high1 <= sLvl + zoneWidth * 0.60 &&
+                          close1 < sLvl - 0.04 * atr1 &&
+                          (sLvl - close1) <= 1.15 * atr1);
+
+      bool priorBreakOK = false;
+      if(retestTouch && bearReject)
       {
-         snr.sellBreakout = true;
+         for(int b = 2; b <= maxRetestB; b++)
+         {
+            if(rates[b].close > sLvl + zoneWidth * 0.80)
+               break; // Collapsed deep back above broken support before this retest
+            if(rates[b].close < sLvl - 0.08 * atr1 && rates[b + 1].close >= sLvl)
+            {
+               priorBreakOK = true;
+               break;
+            }
+         }
+      }
+
+      bool sbrConfirmed = (retestTouch && bearReject && priorBreakOK);
+      bool legacyBreak  = (!InpSnRBreakRequireRetest &&
+                           ((close2 >= sLvl && close1 < sLvl - 0.08 * atr1 && (sLvl - close1) <= 0.90 * atr1 && close1 < open1) ||
+                            (close2 < sLvl && high1 >= sLvl - zoneWidth * 0.6 && high1 <= sLvl + zoneWidth * 0.5 && close1 < sLvl && close1 < open1)));
+
+      if(sbrConfirmed || legacyBreak)
+      {
+         snr.sellBreakout      = true;
+         snr.sellBreakRetest   = sbrConfirmed;
+         if(!snr.buyBreakout)
+         {
+            snr.breakStructLevel  = NormalizePrice(sym, sLvl);
+            snr.breakInvalidPrice = NormalizePrice(sym, MathMax(high1, sLvl));
+
+            double nextSupBelow = 0.0;
+            for(int j = 0; j < nLows; j++)
+            {
+               if(pivLows[j] < close1 - 0.25 * atr1 && pivLows[j] > nextSupBelow)
+                  nextSupBelow = pivLows[j];
+            }
+            snr.nextOpposingSnR = (nextSupBelow > 0.0) ? NormalizePrice(sym, nextSupBelow) : 0.0;
+         }
          break;
       }
    }
 
-   if(snr.buyBounce)         snr.label = "SUP BOUNCE (BUY)";
-   else if(snr.sellBounce)   snr.label = "RES BOUNCE (SELL)";
-   else if(snr.buyBreakout)  snr.label = "RES BREAK/RBS (BUY)";
-   else if(snr.sellBreakout) snr.label = "SUP BREAK/SBR (SELL)";
-   else                      snr.label = StringFormat("S(%d) / R(%d)", snr.supportTouches, snr.resistanceTouches);
+   if(snr.buyBounce)           snr.label = "SUP BOUNCE (BUY)";
+   else if(snr.sellBounce)     snr.label = "RES BOUNCE (SELL)";
+   else if(snr.buyBreakRetest) snr.label = "RBS RETEST (BUY)";
+   else if(snr.sellBreakRetest)snr.label = "SBR RETEST (SELL)";
+   else if(snr.buyBreakout)    snr.label = "RES BREAK/RBS (BUY)";
+   else if(snr.sellBreakout)   snr.label = "SUP BREAK/SBR (SELL)";
+   else                        snr.label = StringFormat("S(%d) / R(%d)", snr.supportTouches, snr.resistanceTouches);
 }
 
 void DrawActiveChartSnR(const SnRInfo &snr)
@@ -3983,6 +4395,230 @@ int GetPairRequiredScore(const PairContext &ctx)
 }
 
 //+------------------------------------------------------------------+
+//| v4.25 Experimental Module 1: Liquidity Sweep + MSS + Retest      |
+//+------------------------------------------------------------------+
+bool DetectLiqSweepMSS(const MqlRates &rates[], const int count, const int b1,
+                       const double atr1, const bool wantBuy, double &invalidPriceOut)
+{
+   invalidPriceOut = 0.0;
+   if(atr1 <= 0.0 || count < b1 + 25)
+      return false;
+
+   double o1 = rates[b1].open, h1 = rates[b1].high, l1 = rates[b1].low, c1 = rates[b1].close;
+   double r1 = h1 - l1;
+   double bd1 = MathAbs(c1 - o1);
+   if(r1 <= 0.0 || r1 > 2.60 * atr1)
+      return false;
+
+   double lowerW1 = MathMin(o1, c1) - l1;
+   double upperW1 = h1 - MathMax(o1, c1);
+
+   int maxSweepK = MathMin(count - 14, b1 + 10);
+   for(int k = b1 + 2; k <= maxSweepK; k++)
+   {
+      if(wantBuy)
+      {
+         double priorLow = rates[k + 1].low;
+         for(int j = k + 2; j <= k + 12; j++)
+            if(rates[j].low < priorLow) priorLow = rates[j].low;
+
+         if(rates[k].low >= priorLow - 0.05 * atr1)
+            continue; // No liquidity sweep below prior swing low
+
+         double sweepLow = rates[k].low;
+         double mssHigh  = rates[k].high;
+         for(int j = k + 1; j <= k + 4; j++)
+            if(rates[j].high > mssHigh) mssHigh = rates[j].high;
+
+         // Look for bullish displacement candle closing cleanly above internal swing high (MSS)
+         int dispIdx = -1;
+         for(int d = k - 1; d >= b1 + 1; d--)
+         {
+            if(rates[d].low < sweepLow)
+               break; // Sweep invalidated
+            double dRange = rates[d].high - rates[d].low;
+            double dBody  = rates[d].close - rates[d].open;
+            if(rates[d].close > mssHigh + 0.08 * atr1 &&
+               dRange > 0.0 && dBody >= 0.65 * atr1 && dBody >= dRange * 0.55)
+            {
+               dispIdx = d;
+               break;
+            }
+         }
+         if(dispIdx < 0)
+            continue;
+
+         // Retest / pullback into MSS zone on b1 + bullish confirmation without breaking sweepLow
+         bool retestOK = (l1 <= mssHigh + 0.50 * atr1 && l1 > sweepLow &&
+                          c1 > o1 && c1 > mssHigh - 0.10 * atr1 &&
+                          (lowerW1 >= MathMax(bd1 * 0.30, r1 * 0.20) || bd1 >= r1 * 0.45));
+         if(retestOK)
+         {
+            invalidPriceOut = sweepLow;
+            return true;
+         }
+      }
+      else
+      {
+         double priorHigh = rates[k + 1].high;
+         for(int j = k + 2; j <= k + 12; j++)
+            if(rates[j].high > priorHigh) priorHigh = rates[j].high;
+
+         if(rates[k].high <= priorHigh + 0.05 * atr1)
+            continue; // No liquidity sweep above prior swing high
+
+         double sweepHigh = rates[k].high;
+         double mssLow    = rates[k].low;
+         for(int j = k + 1; j <= k + 4; j++)
+            if(rates[j].low < mssLow) mssLow = rates[j].low;
+
+         // Look for bearish displacement candle closing cleanly below internal swing low (MSS)
+         int dispIdx = -1;
+         for(int d = k - 1; d >= b1 + 1; d--)
+         {
+            if(rates[d].high > sweepHigh)
+               break; // Sweep invalidated
+            double dRange = rates[d].high - rates[d].low;
+            double dBody  = rates[d].open - rates[d].close;
+            if(rates[d].close < mssLow - 0.08 * atr1 &&
+               dRange > 0.0 && dBody >= 0.65 * atr1 && dBody >= dRange * 0.55)
+            {
+               dispIdx = d;
+               break;
+            }
+         }
+         if(dispIdx < 0)
+            continue;
+
+         bool retestOK = (h1 >= mssLow - 0.50 * atr1 && h1 < sweepHigh &&
+                          c1 < o1 && c1 < mssLow + 0.10 * atr1 &&
+                          (upperW1 >= MathMax(bd1 * 0.30, r1 * 0.20) || bd1 >= r1 * 0.45));
+         if(retestOK)
+         {
+            invalidPriceOut = sweepHigh;
+            return true;
+         }
+      }
+   }
+   return false;
+}
+
+//+------------------------------------------------------------------+
+//| v4.25 Experimental Module 2: HTF Trend + Displacement + FVG      |
+//+------------------------------------------------------------------+
+bool DetectFvgMtfRetest(const MqlRates &rates[], const int count, const int b1,
+                        const double atr1, const bool wantBuy, double &invalidPriceOut)
+{
+   invalidPriceOut = 0.0;
+   if(atr1 <= 0.0 || count < b1 + 15)
+      return false;
+
+   double o1 = rates[b1].open, h1 = rates[b1].high, l1 = rates[b1].low, c1 = rates[b1].close;
+   if((h1 - l1) <= 0.0 || (h1 - l1) > 2.50 * atr1)
+      return false;
+
+   int maxD = MathMin(count - 3, b1 + 11);
+   for(int d = b1 + 2; d <= maxD; d++)
+   {
+      if(wantBuy)
+      {
+         double fvgLow  = rates[d + 1].high;
+         double fvgHigh = rates[d - 1].low;
+         double gapSize = fvgHigh - fvgLow;
+         double dBody   = rates[d].close - rates[d].open;
+         if(gapSize < 0.25 * atr1 || dBody < 0.70 * atr1)
+            continue;
+
+         // Ensure FVG was never broken by a close below fvgLow before b1
+         bool intact = true;
+         for(int m = d - 2; m >= b1 + 1; m--)
+         {
+            if(rates[m].close < fvgLow) { intact = false; break; }
+         }
+         if(!intact)
+            continue;
+
+         // Retracement into FVG + bullish rejection close on b1
+         if(l1 <= fvgHigh && l1 >= fvgLow - 0.20 * atr1 &&
+            c1 > o1 && c1 >= fvgLow + gapSize * 0.40)
+         {
+            invalidPriceOut = MathMin(fvgLow, l1);
+            return true;
+         }
+      }
+      else
+      {
+         double fvgHigh = rates[d + 1].low;
+         double fvgLow  = rates[d - 1].high;
+         double gapSize = fvgHigh - fvgLow;
+         double dBody   = rates[d].open - rates[d].close;
+         if(gapSize < 0.25 * atr1 || dBody < 0.70 * atr1)
+            continue;
+
+         bool intact = true;
+         for(int m = d - 2; m >= b1 + 1; m--)
+         {
+            if(rates[m].close > fvgHigh) { intact = false; break; }
+         }
+         if(!intact)
+            continue;
+
+         if(h1 >= fvgLow && h1 <= fvgHigh + 0.20 * atr1 &&
+            c1 < o1 && c1 <= fvgHigh - gapSize * 0.40)
+         {
+            invalidPriceOut = MathMax(fvgHigh, h1);
+            return true;
+         }
+      }
+   }
+   return false;
+}
+
+//+------------------------------------------------------------------+
+//| v4.25 Experimental Module 3: EMA 50/200 Trend + Pullback Struct  |
+//+------------------------------------------------------------------+
+bool DetectTrendPullback(const MqlRates &rates[], const int b1, const double atr1,
+                         const double emaFast1, const double emaSlow1, const double emaSlow2,
+                         const bool htfTrendAligned, const bool wantBuy, double &invalidPriceOut)
+{
+   invalidPriceOut = 0.0;
+   if(!htfTrendAligned || atr1 <= 0.0)
+      return false;
+
+   int    b2 = b1 + 1;
+   double o1 = rates[b1].open, h1 = rates[b1].high, l1 = rates[b1].low, c1 = rates[b1].close;
+   double r1 = h1 - l1;
+   if(r1 <= 0.0 || r1 > 2.30 * atr1)
+      return false;
+
+   if(wantBuy)
+   {
+      if(!(emaFast1 > emaSlow1 && emaSlow1 >= emaSlow2))
+         return false;
+      bool pullbackZone = (l1 <= emaFast1 + 0.20 * atr1 && l1 >= emaSlow1 - 0.45 * atr1);
+      bool structConfirm = (c1 > o1 && c1 > emaFast1 && c1 > rates[b2].high && (c1 - emaFast1) <= 0.90 * atr1);
+      if(pullbackZone && structConfirm)
+      {
+         invalidPriceOut = MathMin(l1, rates[b2].low);
+         return true;
+      }
+   }
+   else
+   {
+      if(!(emaFast1 < emaSlow1 && emaSlow1 <= emaSlow2))
+         return false;
+      bool pullbackZone = (h1 >= emaFast1 - 0.20 * atr1 && h1 <= emaSlow1 + 0.45 * atr1);
+      bool structConfirm = (c1 < o1 && c1 < emaFast1 && c1 < rates[b2].low && (emaFast1 - c1) <= 0.90 * atr1);
+      if(pullbackZone && structConfirm)
+      {
+         invalidPriceOut = MathMax(h1, rates[b2].high);
+         return true;
+      }
+   }
+   return false;
+}
+
+//+------------------------------------------------------------------+
 //| Multi-Timeframe (H4+H1+M15+M5/M1) & 9-Method Confluence Engine   |
 //+------------------------------------------------------------------+
 bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false)
@@ -3991,11 +4627,13 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
    bool isFastMtf = (IsFastMtfSymbol(ctx.symbol) && effTF != InpEntryTF);
 
    SignalEvaluation eval;
-   eval.buyScore        = 0;
-   eval.sellScore       = 0;
-   eval.buyMethodCount  = 0;
-   eval.sellMethodCount = 0;
-   eval.buyMethodValid  = false;
+   eval.buyScore            = 0;
+   eval.sellScore           = 0;
+   eval.buyMethodCount      = 0;
+   eval.sellMethodCount     = 0;
+   eval.buyMethodValid      = false;
+   eval.expInvalidPriceBuy  = 0.0;
+   eval.expInvalidPriceSell = 0.0;
    eval.sellMethodValid = false;
    eval.buyMethodName   = "-";
    eval.sellMethodName  = "-";
@@ -4242,9 +4880,35 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
    bool m2Buy  = InpEnableMethodSnRBounce && eval.snr.buyBounce  && !htfBear && (htfBull || m15Bull || ltfBull || fiboGoldenBuy)  && !blockedByResWall  && candleSafeBuy  && notOverextBuy  && rsiSafeBuy  && fiboZoneBuyOK;
    bool m2Sell = InpEnableMethodSnRBounce && eval.snr.sellBounce && !htfBull && (htfBear || m15Bear || ltfBear || fiboGoldenSell) && !blockedBySupFloor && candleSafeSell && notOverextSell && rsiSafeSell && fiboZoneSellOK;
 
-   // Method 3: SnR Breakout / SBR-RBS Retest
-   bool m3Buy  = InpEnableMethodSnRBreak  && eval.snr.buyBreakout  && htfBull && ltfBull && (hist1 > hist2) && candleSafe && notOverextBuy  && (plusDI[b1] > minusDI[b1]) && (rsi[b1] <= MathMin(62.0, maxBuyRsiLimit) && rsi[b1] >= 45.0) && fiboZoneBuyOK;
-   bool m3Sell = InpEnableMethodSnRBreak  && eval.snr.sellBreakout && htfBear && ltfBear && (hist1 < hist2) && candleSafe && notOverextSell && (minusDI[b1] > plusDI[b1]) && (rsi[b1] >= MathMax(38.0, minSellRsiLimit) && rsi[b1] <= 55.0) && fiboZoneSellOK;
+   // Method 3: v4.24 SnR Breakout + Retest + Rejection (SNR_BREAK_RETEST) + Min R:R Headroom Check
+   bool snrHeadroomBuyOK  = true;
+   bool snrHeadroomSellOK = true;
+   if(InpSnRBreakMinRR > 1.0 && eval.snr.nextOpposingSnR > 0.0)
+   {
+      double dSLm3 = 0.0, dTP1m3 = 0.0, dTP2m3 = 0.0;
+      GetPairDynamicSLTP(ctx.symbol, dSLm3, dTP1m3, dTP2m3);
+      double dynSlDistM3 = PipsToPrice(ctx.symbol, dSLm3);
+      if(eval.snr.buyBreakout)
+      {
+         double estSlDist = dynSlDistM3;
+         if(InpSnRBreakUseStructSL && eval.snr.breakInvalidPrice > 0.0 && c1 > eval.snr.breakInvalidPrice)
+            estSlDist = MathMax(dynSlDistM3 * 0.65, MathMin(dynSlDistM3, (c1 - eval.snr.breakInvalidPrice) + 0.35 * atr1));
+         double headroom = eval.snr.nextOpposingSnR - c1;
+         if(headroom < estSlDist * InpSnRBreakMinRR)
+            snrHeadroomBuyOK = false;
+      }
+      if(eval.snr.sellBreakout)
+      {
+         double estSlDist = dynSlDistM3;
+         if(InpSnRBreakUseStructSL && eval.snr.breakInvalidPrice > 0.0 && eval.snr.breakInvalidPrice > c1)
+            estSlDist = MathMax(dynSlDistM3 * 0.65, MathMin(dynSlDistM3, (eval.snr.breakInvalidPrice - c1) + 0.35 * atr1));
+         double headroom = c1 - eval.snr.nextOpposingSnR;
+         if(headroom < estSlDist * InpSnRBreakMinRR)
+            snrHeadroomSellOK = false;
+      }
+   }
+   bool m3Buy  = InpEnableMethodSnRBreak && eval.snr.buyBreakout  && snrHeadroomBuyOK  && htfBull && ltfBull && (hist1 > hist2) && candleSafeBuy  && notOverextBuy  && (plusDI[b1] > minusDI[b1]) && (rsi[b1] <= MathMin(62.0, maxBuyRsiLimit) && rsi[b1] >= 45.0) && fiboZoneBuyOK;
+   bool m3Sell = InpEnableMethodSnRBreak && eval.snr.sellBreakout && snrHeadroomSellOK && htfBear && ltfBear && (hist1 < hist2) && candleSafeSell && notOverextSell && (minusDI[b1] > plusDI[b1]) && (rsi[b1] >= MathMax(38.0, minSellRsiLimit) && rsi[b1] <= 55.0) && fiboZoneSellOK;
 
    // Method 4: Fibonacci Golden/Valid Zone + Trend/SnR Safe Rejection
    bool fiboBullReject = (eval.fibo.valid && eval.fibo.isBullImpulse && (eval.fibo.inGoldenZone || eval.fibo.inValidZone) &&
@@ -4337,7 +5001,7 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
       else if(m8Buy)                                eval.buyMethodName = "ENGULF_PA";
       else if(m7Buy)                                eval.buyMethodName = "BB_REVERSAL";
       else if(m2Buy)                                eval.buyMethodName = "SNR_BOUNCE";
-      else                                          eval.buyMethodName = "SNR_BREAK";
+      else                                          eval.buyMethodName = (InpSnRBreakRequireRetest && eval.snr.buyBreakRetest) ? "SNR_BREAK_RETEST" : "SNR_BREAK";
    }
    else
    {
@@ -4345,6 +5009,33 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
       if(htfBull) eval.buyScore += 12;
       if(m15Bull) eval.buyScore += 8;
       if(ltfBull) eval.buyScore += 5;
+   }
+
+   // v4.25 Isolated Experimental Modules (BUY): Evaluated ONLY when explicitly enabled (Default OFF)
+   if((InpEnableExp_LIQ_SWEEP_MSS || InpEnableExp_FVG_MTF || InpEnableExp_TREND_PULLBACK) &&
+      (buyMethodCnt == 0 || !IsStrategyAllowedForEntry(eval.buyMethodName)))
+   {
+      double expInvBuy = 0.0;
+      string expNameBuy = "";
+      if(InpEnableExp_LIQ_SWEEP_MSS && !(h4Bear && htfBear) && !blockedByResWall && rsiSafeBuy &&
+         DetectLiqSweepMSS(ltfRates, barsNeeded, b1, atr1, true, expInvBuy))
+         expNameBuy = "LIQ_SWEEP_MSS";
+      else if(InpEnableExp_FVG_MTF && htfBull && !h4Bear && (m15Bull || ltfBull) && !blockedByResWall && rsiSafeBuy &&
+              DetectFvgMtfRetest(ltfRates, barsNeeded, b1, atr1, true, expInvBuy))
+         expNameBuy = "FVG_MTF";
+      else if(InpEnableExp_TREND_PULLBACK && !blockedByResWall && notOverextBuy && rsiSafeBuy &&
+              DetectTrendPullback(ltfRates, b1, atr1, ltfFast[b1], ltfSlow[b1], ltfSlow[b2], (h1Fast[1] > h1Slow[1]), true, expInvBuy))
+         expNameBuy = "TREND_PULLBACK";
+
+      if(expNameBuy != "")
+      {
+         eval.buyMethodValid     = true;
+         eval.buyMethodName      = expNameBuy;
+         eval.expInvalidPriceBuy = NormalizePrice(ctx.symbol, expInvBuy);
+         eval.buyScore           = 45;
+         if(eval.buyMethodCount == 0)
+            eval.buyMethodCount = 1;
+      }
    }
 
    if(sellMethodCnt > 0)
@@ -4363,7 +5054,7 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
       else if(m8Sell)                                  eval.sellMethodName = "ENGULF_PA";
       else if(m7Sell)                                  eval.sellMethodName = "BB_REVERSAL";
       else if(m2Sell)                                  eval.sellMethodName = "SNR_BOUNCE";
-      else                                             eval.sellMethodName = "SNR_BREAK";
+      else                                             eval.sellMethodName = (InpSnRBreakRequireRetest && eval.snr.sellBreakRetest) ? "SNR_BREAK_RETEST" : "SNR_BREAK";
    }
    else
    {
@@ -4371,6 +5062,33 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
       if(htfBear) eval.sellScore += 12;
       if(m15Bear) eval.sellScore += 8;
       if(ltfBear) eval.sellScore += 5;
+   }
+
+   // v4.25 Isolated Experimental Modules (SELL): Evaluated ONLY when explicitly enabled (Default OFF)
+   if((InpEnableExp_LIQ_SWEEP_MSS || InpEnableExp_FVG_MTF || InpEnableExp_TREND_PULLBACK) &&
+      (sellMethodCnt == 0 || !IsStrategyAllowedForEntry(eval.sellMethodName)))
+   {
+      double expInvSell = 0.0;
+      string expNameSell = "";
+      if(InpEnableExp_LIQ_SWEEP_MSS && !(h4Bull && htfBull) && !blockedBySupFloor && rsiSafeSell &&
+         DetectLiqSweepMSS(ltfRates, barsNeeded, b1, atr1, false, expInvSell))
+         expNameSell = "LIQ_SWEEP_MSS";
+      else if(InpEnableExp_FVG_MTF && htfBear && !h4Bull && (m15Bear || ltfBear) && !blockedBySupFloor && rsiSafeSell &&
+              DetectFvgMtfRetest(ltfRates, barsNeeded, b1, atr1, false, expInvSell))
+         expNameSell = "FVG_MTF";
+      else if(InpEnableExp_TREND_PULLBACK && !blockedBySupFloor && notOverextSell && rsiSafeSell &&
+              DetectTrendPullback(ltfRates, b1, atr1, ltfFast[b1], ltfSlow[b1], ltfSlow[b2], (h1Fast[1] < h1Slow[1]), false, expInvSell))
+         expNameSell = "TREND_PULLBACK";
+
+      if(expNameSell != "")
+      {
+         eval.sellMethodValid     = true;
+         eval.sellMethodName      = expNameSell;
+         eval.expInvalidPriceSell = NormalizePrice(ctx.symbol, expInvSell);
+         eval.sellScore           = 45;
+         if(eval.sellMethodCount == 0)
+            eval.sellMethodCount = 1;
+      }
    }
 
    //=================================================================
@@ -4479,7 +5197,7 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
             eval.buyMethodName == "MTF_MULTI" || eval.buyMethodName == "SWEEP+CONFL" ||
             eval.buyMethodName == "ORB+CONFL")
             eval.buyScore += ctx.learn.multiBonus;
-         else if(eval.buyMethodName == "SNR_BREAK")
+         else if(eval.buyMethodName == "SNR_BREAK" || eval.buyMethodName == "SNR_BREAK_RETEST")
             eval.buyScore += ctx.learn.penBreak;
          else if(eval.buyMethodName == "SNR_BOUNCE" || eval.buyMethodName == "BB_REVERSAL")
             eval.buyScore += ctx.learn.penBounce;
@@ -4493,7 +5211,7 @@ bool EvaluatePairConfluence(PairContext &ctx, const bool useLiveIntrabar = false
             eval.sellMethodName == "MTF_MULTI" || eval.sellMethodName == "SWEEP+CONFL" ||
             eval.sellMethodName == "ORB+CONFL")
             eval.sellScore += ctx.learn.multiBonus;
-         else if(eval.sellMethodName == "SNR_BREAK")
+         else if(eval.sellMethodName == "SNR_BREAK" || eval.sellMethodName == "SNR_BREAK_RETEST")
             eval.sellScore += ctx.learn.penBreak;
          else if(eval.sellMethodName == "SNR_BOUNCE" || eval.sellMethodName == "BB_REVERSAL")
             eval.sellScore += ctx.learn.penBounce;
@@ -4568,9 +5286,9 @@ bool HasSufficientMargin(const string sym, const ENUM_ORDER_TYPE orderType,
 }
 
 //+------------------------------------------------------------------+
-//| Execute Multi-Layer Order (Tiered Layers/Lot + Dynamic Runner TP)|
+//| Execute Multi-Layer Order (Risk-Based Sizing + Tiered Runner TP) |
 //+------------------------------------------------------------------+
-void ExecuteLayeredOrder(const PairContext &ctx, const ENUM_ORDER_TYPE orderType,
+void ExecuteLayeredOrder(PairContext &ctx, const ENUM_ORDER_TYPE orderType,
                          const int score, const string methodName,
                          const int reqLayers, const double lotMult,
                          const bool useRunnerTP2, const string tierTag,
@@ -4582,8 +5300,62 @@ void ExecuteLayeredOrder(const PairContext &ctx, const ENUM_ORDER_TYPE orderType
 
    int layersToOpen = MathMax(1, MathMin(InpEntryLayers, reqLayers));
 
+   MqlTick capTick;
+   if(!SymbolInfoTick(sym, capTick) || capTick.ask <= 0.0 || capTick.bid <= 0.0)
+      return;
+   double estRefP = (orderType == ORDER_TYPE_BUY) ? capTick.ask : capTick.bid;
+
    double slPips = 0.0, tp1Pips = 0.0, tp2Pips = 0.0;
    GetPairDynamicSLTP(sym, slPips, tp1Pips, tp2Pips);
+
+   // v4.24 SNR_BREAK_RETEST: Anchor SL to broken SnR/retest structure & enforce minimum Risk/Reward (>= 1:1.5)
+   if(methodName == "SNR_BREAK_RETEST")
+   {
+      if(InpSnRBreakUseStructSL && ctx.eval.snr.breakInvalidPrice > 0.0)
+      {
+         double atrBufPrice  = PipsToPrice(sym, MathMax(1.0, ctx.eval.atrPips)) * 0.35;
+         double rawStructDist = (orderType == ORDER_TYPE_BUY)
+                                ? ((estRefP - ctx.eval.snr.breakInvalidPrice) + atrBufPrice)
+                                : ((ctx.eval.snr.breakInvalidPrice - estRefP) + atrBufPrice);
+         if(rawStructDist > 0.0)
+         {
+            double spreadFloorPips = MathCeil(PriceToPips(sym, capTick.ask - capTick.bid) * 3.0);
+            double minStructSL     = MathMax(12.0, MathMax(spreadFloorPips, MathRound(slPips * 0.65)));
+            double structSlPips    = MathRound(PriceToPips(sym, rawStructDist));
+            slPips                 = MathMax(minStructSL, MathMin(slPips, structSlPips));
+         }
+      }
+      if(InpSnRBreakMinRR > 1.0)
+      {
+         tp1Pips = MathMax(tp1Pips, MathRound(slPips * InpSnRBreakMinRR));
+         tp2Pips = MathMax(tp2Pips, MathRound(slPips * MathMax(2.20, InpSnRBreakMinRR * 1.45)));
+      }
+   }
+   else if(IsExperimentalStrategyName(methodName))
+   {
+      // v4.25 Experimental Modules: Anchor SL to structure invalidation & enforce Min R:R (>= 1:1.5)
+      double expInvP = (orderType == ORDER_TYPE_BUY) ? ctx.eval.expInvalidPriceBuy : ctx.eval.expInvalidPriceSell;
+      if(InpExpUseStructSL && expInvP > 0.0)
+      {
+         double atrBufPrice   = PipsToPrice(sym, MathMax(1.0, ctx.eval.atrPips)) * 0.30;
+         double rawStructDist = (orderType == ORDER_TYPE_BUY)
+                                ? ((estRefP - expInvP) + atrBufPrice)
+                                : ((expInvP - estRefP) + atrBufPrice);
+         if(rawStructDist > 0.0)
+         {
+            double spreadFloorPips = MathCeil(PriceToPips(sym, capTick.ask - capTick.bid) * 3.0);
+            double minStructSL     = MathMax(12.0, MathMax(spreadFloorPips, MathRound(slPips * 0.65)));
+            double maxStructSL     = MathRound(slPips * 1.05);
+            double structSlPips    = MathRound(PriceToPips(sym, rawStructDist));
+            slPips                 = MathMax(minStructSL, MathMin(maxStructSL, structSlPips));
+         }
+      }
+      if(InpExpMinRR > 1.0)
+      {
+         tp1Pips = MathMax(tp1Pips, MathRound(slPips * InpExpMinRR));
+         tp2Pips = MathMax(tp2Pips, MathRound(slPips * MathMax(2.20, InpExpMinRR * 1.45)));
+      }
+   }
 
    bool allowRunnerOnSym = (!IsGoldSymbol(sym) || InpUseDynamicXauSLTP);
    if(allowRunnerOnSym && useRunnerTP2 && InpEnableRunnerTP2 && layersToOpen >= 2 && InpRunnerTP2Ratio > 1.0)
@@ -4603,31 +5375,75 @@ void ExecuteLayeredOrder(const PairContext &ctx, const ENUM_ORDER_TYPE orderType
       return;
    }
 
-   double clampedMult = MathMax(0.50, MathMin(2.00, lotMult));
-   double lot         = NormalizeLayerLot(sym, InpLotPerLayer * clampedMult);
-   if(lot <= 0.0)
-      return;
+   double clampedMult      = MathMax(0.50, MathMin(2.00, lotMult));
+   double lot              = 0.0;
+   double plannedRiskMoney = 0.0;
+   double baseCapital      = GetRiskCapitalBase();
+   double estSlP           = (orderType == ORDER_TYPE_BUY) ? NormalizePrice(sym, estRefP - slDist)
+                                                           : NormalizePrice(sym, estRefP + slDist);
 
-   // Safety Money-Risk Cap for Tier S: 1 signal must never risk > 45% of Daily Max Loss
-   if(clampedMult > 1.0 && InpEnableDailyLimits && InpMaxDailyLossAmount > 0.0)
+   if(InpUseRiskBasedLot)
    {
-      MqlTick capTick;
-      if(SymbolInfoTick(sym, capTick) && capTick.ask > 0.0 && capTick.bid > 0.0)
+      string riskBlockReason = "";
+      int    origLayers      = layersToOpen;
+      if(!ComputeRiskBasedSizing(sym, orderType, estRefP, estSlP, slDist, clampedMult,
+                                 layersToOpen, lot, plannedRiskMoney, riskBlockReason))
       {
-         double estRefP  = (orderType == ORDER_TYPE_BUY) ? capTick.ask : capTick.bid;
-         double estSlP   = (orderType == ORDER_TYPE_BUY) ? NormalizePrice(sym, estRefP - slDist)
-                                                         : NormalizePrice(sym, estRefP + slDist);
-         double estLoss1 = 0.0;
-         if(OrderCalcProfit(orderType, sym, lot, estRefP, estSlP, estLoss1) &&
-            MathAbs(estLoss1) * layersToOpen > (InpMaxDailyLossAmount * 0.45))
+         ctx.eval.statusNote = riskBlockReason;
+         PrintFormat("[RISK-LOT BLOCKED] %s %s [%s S%d]: %s (Cap=%.2f)",
+                     sym, (orderType == ORDER_TYPE_BUY ? "BUY" : "SELL"),
+                     methodName, score, riskBlockReason, baseCapital);
+         return;
+      }
+      if(layersToOpen < origLayers && InpVerboseLogs)
+      {
+         double riskPctDown = (baseCapital > 0.0) ? (plannedRiskMoney / baseCapital * 100.0) : 0.0;
+         PrintFormat("[RISK-LOT SCALE] %s: Layers %d->%d @ %.2f Lot (Risk=%.1f / %.2f%%)",
+                     sym, origLayers, layersToOpen, lot, plannedRiskMoney, riskPctDown);
+      }
+   }
+   else
+   {
+      lot = NormalizeLayerLot(sym, InpLotPerLayer * clampedMult);
+      if(lot <= 0.0)
+         return;
+
+      double lossPer1Lot = EstimateLossForOneLot(sym, orderType, estRefP, estSlP, slDist);
+      double effDailyMax = GetEffectiveDailyMaxLossAmount();
+      // Safety Money-Risk Cap for Tier S: 1 signal must never risk > 45% of Effective Daily Max Loss
+      if(clampedMult > 1.0 && InpEnableDailyLimits && effDailyMax > 0.0 && lossPer1Lot > 0.0)
+      {
+         if(lossPer1Lot * lot * layersToOpen > (effDailyMax * 0.45))
          {
             lot = NormalizeLayerLot(sym, InpLotPerLayer);
             if(InpVerboseLogs)
                PrintFormat("[TIER-S RISK CAP] %s: Total SL %.1f melebihi 45%% DailyMaxLoss -> lot disesuaikan ke %.2f",
-                           sym, MathAbs(estLoss1) * layersToOpen, lot);
+                           sym, lossPer1Lot * lot * layersToOpen, lot);
+         }
+      }
+      plannedRiskMoney = lossPer1Lot * lot * (double)layersToOpen;
+
+      // Enforce Portfolio Total Open Risk Cap even in Fixed-Lot mode if configured
+      if(InpMaxTotalOpenRiskPct > 0.0 && baseCapital > 0.0 && plannedRiskMoney > 0.0)
+      {
+         double curOpenRisk = ComputeTotalOpenRiskMoney();
+         double maxOpenRisk = baseCapital * (InpMaxTotalOpenRiskPct / 100.0);
+         if(curOpenRisk + plannedRiskMoney > maxOpenRisk + 1e-6)
+         {
+            ctx.eval.statusNote = StringFormat("OpenRisk %.1f/%.1f%%",
+                                               (curOpenRisk / baseCapital) * 100.0, InpMaxTotalOpenRiskPct);
+            PrintFormat("[OPEN-RISK BLOCKED] %s %s [%s S%d]: Open=%.1f + New=%.1f > Max=%.1f (%.1f%%)",
+                        sym, (orderType == ORDER_TYPE_BUY ? "BUY" : "SELL"), methodName, score,
+                        curOpenRisk, plannedRiskMoney, maxOpenRisk, InpMaxTotalOpenRiskPct);
+            return;
          }
       }
    }
+
+   if(lot <= 0.0)
+      return;
+
+   double plannedRiskPct = (baseCapital > 0.0) ? (plannedRiskMoney / baseCapital * 100.0) : 0.0;
 
    ConfigureFillingMode(sym);
 
@@ -4682,9 +5498,10 @@ void ExecuteLayeredOrder(const PairContext &ctx, const ENUM_ORDER_TYPE orderType
             AppendMLShadowLogRow(resOrder, TimeCurrent(), ctx, orderType, methodName, score, mlProb, mlVerdict);
          }
          g_statsDirty = true;
-         PrintFormat("[ENTRY %s %s %s L%d/%d] Order #%I64u | Lot=%.2f | Method=%s | Price=%s | SL=%s (-%.0fp) | TP=%s (+%.0fp) | Score=%d",
+         PrintFormat("[ENTRY %s %s %s L%d/%d] Order #%I64u | Lot=%.2f | Risk=-%.1f(%.2f%%) | Method=%s | Price=%s | SL=%s (-%.0fp) | TP=%s (+%.0fp) | Score=%d",
                      tierTag, sym, (orderType == ORDER_TYPE_BUY ? "BUY" : "SELL"),
-                     layer, layersToOpen, g_trade.ResultOrder(), lot, methodName,
+                     layer, layersToOpen, g_trade.ResultOrder(), lot,
+                     plannedRiskMoney, plannedRiskPct, methodName,
                      DoubleToString(entryPrice, symDigits),
                      DoubleToString(slPrice, symDigits), slPips,
                      DoubleToString(tpPrice, symDigits), layerTpPips, score);
@@ -4938,7 +5755,9 @@ void ManageOpenPositions()
                                                   : (profitPips >= effSLPlusTrigger));
             if(slPlusReady)
             {
-               double desiredLockPips = InpSLPlusDistancePips;
+               double propFloorPips   = (InpSLPlusMinLockPctTP1 > 0.0) ? MathRound(effSLPlusTrigger * InpSLPlusMinLockPctTP1) : 0.0;
+               double baseSlPlusFloor = MathMax(InpSLPlusDistancePips, propFloorPips);
+               double desiredLockPips = baseSlPlusFloor;
                if(InpEnableStepTrailingL2 && !isLayer1)
                {
                   if(profitPips >= effSLPlusTrigger * 1.25)
@@ -4962,7 +5781,7 @@ void ManageOpenPositions()
                if(candSL > targetSL + reqGain && candSL <= tick.bid - minStopDist)
                {
                   targetSL = candSL;
-                  modTag   = (desiredLockPips > InpSLPlusDistancePips + 1.0) ? "STEP/ATR TRAIL" : "AUTO SL+";
+                  modTag   = (desiredLockPips > baseSlPlusFloor + 1.0) ? "STEP/ATR TRAIL" : "AUTO SL+";
                }
             }
          }
@@ -4993,7 +5812,9 @@ void ManageOpenPositions()
                                                   : (profitPips >= effSLPlusTrigger));
             if(slPlusReady)
             {
-               double desiredLockPips = InpSLPlusDistancePips;
+               double propFloorPips   = (InpSLPlusMinLockPctTP1 > 0.0) ? MathRound(effSLPlusTrigger * InpSLPlusMinLockPctTP1) : 0.0;
+               double baseSlPlusFloor = MathMax(InpSLPlusDistancePips, propFloorPips);
+               double desiredLockPips = baseSlPlusFloor;
                if(InpEnableStepTrailingL2 && !isLayer1)
                {
                   if(profitPips >= effSLPlusTrigger * 1.25)
@@ -5017,7 +5838,7 @@ void ManageOpenPositions()
                if(candSL > 0.0 && candSL < targetSL - reqGain && candSL >= tick.ask + minStopDist)
                {
                   targetSL = candSL;
-                  modTag   = (desiredLockPips > InpSLPlusDistancePips + 1.0) ? "STEP/ATR TRAIL" : "AUTO SL+";
+                  modTag   = (desiredLockPips > baseSlPlusFloor + 1.0) ? "STEP/ATR TRAIL" : "AUTO SL+";
                }
             }
          }
@@ -5363,7 +6184,7 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
       return;
 
    FileWriteString(h, "{\n");
-   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.22\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
+   FileWriteString(h, StringFormat("  \"schemaVersion\": 1,\n  \"eaName\": \"MultiPair_SmartFiboNews_EA\",\n  \"eaVersion\": \"4.25\",\n  \"magicNumber\": %I64u,\n  \"updatedAtUtc\": %I64d,\n  \"serverTime\": \"%s\",\n  \"serverOffsetSec\": %I64d,\n",
                                    InpMagicNumber, (long)nowUtc,
                                    TimeToString(nowSrv, TIME_DATE | TIME_SECONDS), srvOffset));
 
@@ -5374,8 +6195,12 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    (AccountInfoInteger(ACCOUNT_TRADE_ALLOWED) ? "true" : "false"),
                                    (IsTerminalTradingAllowed() ? "true" : "false")));
 
-   int effMaxConsecSLJson = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
-   FileWriteString(h, StringFormat("  \"bot\": {\n    \"sessionMsg\": \"%s\",\n    \"globalGuardMsg\": \"%s\",\n    \"modeSantai\": %s,\n    \"profitTargetReached\": %s,\n    \"lossLimitReached\": %s,\n    \"circuitBreakerEnabled\": %s,\n    \"circuitBreakerUntil\": %I64d,\n    \"consecGlobalSLToday\": %d,\n    \"maxConsecGlobalSL\": %d,\n    \"entriesToday\": %d,\n    \"realizedPLToday\": %.2f,\n    \"floatingPLToday\": %.2f,\n    \"totalPLToday\": %.2f,\n    \"peakPLToday\": %.2f,\n    \"dailyMinTarget\": %.2f,\n    \"dailyMaxTarget\": %.2f,\n    \"dailyMaxLoss\": %.2f,\n    \"entryLayers\": %d,\n    \"lotPerLayer\": %.2f,\n    \"tpL1Pips\": %.1f,\n    \"tpL2Pips\": %.1f,\n    \"slMode\": \"%s\",\n    \"slPips\": %.1f,\n    \"dynamicPairSLTP\": %s,\n    \"slPlusOnTP1\": %s\n  },\n",
+   int    effMaxConsecSLJson = IsWeekendNow() ? MathMin(InpMaxConsecGlobalLoss, 2) : InpMaxConsecGlobalLoss;
+   double effDailyMaxLossJson = GetEffectiveDailyMaxLossAmount();
+   double baseCapJson         = GetRiskCapitalBase();
+   double openRiskMoneyJson   = ComputeTotalOpenRiskMoney();
+   double openRiskPctJson     = (baseCapJson > 0.0) ? (openRiskMoneyJson / baseCapJson * 100.0) : 0.0;
+   FileWriteString(h, StringFormat("  \"bot\": {\n    \"sessionMsg\": \"%s\",\n    \"globalGuardMsg\": \"%s\",\n    \"modeSantai\": %s,\n    \"profitTargetReached\": %s,\n    \"lossLimitReached\": %s,\n    \"circuitBreakerEnabled\": %s,\n    \"circuitBreakerUntil\": %I64d,\n    \"consecGlobalSLToday\": %d,\n    \"maxConsecGlobalSL\": %d,\n    \"entriesToday\": %d,\n    \"realizedPLToday\": %.2f,\n    \"floatingPLToday\": %.2f,\n    \"totalPLToday\": %.2f,\n    \"peakPLToday\": %.2f,\n    \"dailyMinTarget\": %.2f,\n    \"dailyMaxTarget\": %.2f,\n    \"dailyMaxLoss\": %.2f,\n    \"entryLayers\": %d,\n    \"lotPerLayer\": %.2f,\n    \"riskBasedLot\": %s,\n    \"riskPctPerTrade\": %.2f,\n    \"maxRiskPctPerTrade\": %.2f,\n    \"maxTotalOpenRiskPct\": %.2f,\n    \"openRiskPct\": %.2f,\n    \"strategyGateEnabled\": %s,\n    \"tpL1Pips\": %.1f,\n    \"tpL2Pips\": %.1f,\n    \"slMode\": \"%s\",\n    \"slPips\": %.1f,\n    \"dynamicPairSLTP\": %s,\n    \"slPlusOnTP1\": %s\n  },\n",
                                    JsonEscapeStr(sessionMsg), JsonEscapeStr(globalGuardMsg),
                                    (g_dailyStats.minTargetReached ? "true" : "false"),
                                    (g_dailyStats.profitTargetReached ? "true" : "false"),
@@ -5389,8 +6214,12 @@ void ExportLiveTelemetry(const string sessionMsg, const string globalGuardMsg, c
                                    g_dailyStats.floatingPLNow,
                                    g_dailyStats.totalPLToday,
                                    g_dailyStats.peakPLToday,
-                                   InpDailyMinProfitTarget, InpDailyProfitTarget, InpMaxDailyLossAmount,
+                                   InpDailyMinProfitTarget, InpDailyProfitTarget, effDailyMaxLossJson,
                                    InpEntryLayers, InpLotPerLayer,
+                                   (InpUseRiskBasedLot ? "true" : "false"),
+                                   InpRiskPercentPerTrade, InpMaxRiskPercentPerTrade,
+                                   InpMaxTotalOpenRiskPct, openRiskPctJson,
+                                   (InpEnableStrategyGate ? "true" : "false"),
                                    InpTakeProfitPipsL1, InpTakeProfitPipsL2,
                                    (InpUseDynamicPairSLTP ? "DYNAMIC_PIPS" : "FIXED_PIPS"),
                                    InpStopLossPips,
@@ -5576,24 +6405,31 @@ void UpdateDashboard(const string sessionMsg, const string globalGuardMsg, const
       totalLearnedLosses += g_pairs[p].learn.losses;
    }
 
+   double dashEffLoss = GetEffectiveDailyMaxLossAmount();
+   double dashCapBase = GetRiskCapitalBase();
+   double dashOpenRsk = (dashCapBase > 0.0) ? (ComputeTotalOpenRiskMoney() / dashCapBase * 100.0) : 0.0;
+
    string txt = "";
    txt += "====================================================================\n";
-   txt += "  MULTI-PAIR MASTER QUANT ENGINE (9-METHOD + TRAIL + TIER) v4.22\n";
+   txt += "  MULTI-PAIR MASTER QUANT ENGINE (CORE v2 + EXP MODULES) v4.25\n";
    txt += "====================================================================\n";
    string dashFastM5 = (InpEnableXauFastMTF && InpEnableFastMtfBtcGbpJpy) ? "XAU+BTC+GBPJPY"
                        : (InpEnableXauFastMTF ? "XAU" : (InpEnableFastMtfBtcGbpJpy ? "BTC+GBPJPY" : "OFF"));
-   txt += StringFormat("Mode & Entry : %d Pair | Fast M5: %s | 9 Metode(+ORB) | Tiered=%s | FreeRoll=%s\n",
-                       g_pairCount, dashFastM5, (InpEnableTieredEntry ? "ON" : "OFF"), (InpEnableFreeRollReEntry ? "ON" : "OFF"));
+   string dashSizeStr = InpUseRiskBasedLot
+                        ? StringFormat("RISK %.2f%% (Open %.1f/%.1f%%)", InpRiskPercentPerTrade, dashOpenRsk, InpMaxTotalOpenRiskPct)
+                        : StringFormat("FIXED %.2f", InpLotPerLayer);
+   txt += StringFormat("Mode & Entry : %d Pair | Fast M5: %s | Sizing: %s | StratGate=%s | Tiered=%s\n",
+                       g_pairCount, dashFastM5, dashSizeStr, (InpEnableStrategyGate ? "ON" : "OFF"), (InpEnableTieredEntry ? "ON" : "OFF"));
    txt += StringFormat("SL/TP & Trail: Dynamic ATR (XAU=%s) | EarlyCut=%s | Step/ATR Trail=%s | USDGuard=%d | Sesi: %s\n",
                        (InpUseDynamicXauSLTP ? "ON" : "OFF"),
                        (InpEnableEarlyRiskCut ? "ON" : "OFF"),
                        (InpEnableStepTrailingL2 ? "ON" : "OFF"),
                        (InpEnableUsdCorrGuard ? InpMaxSameUsdDirPairs : 0), sessionMsg);
-   txt += StringFormat("Target Harian: Total %+.2f %s (Closed %+.2f | Float %+.2f) | Min +%.0f (%s) | Max +%.0f / Loss -%.0f\n",
+   txt += StringFormat("Target Harian: Total %+.2f %s (Closed %+.2f | Float %+.2f) | Min +%.0f (%s) | Max +%.0f / Loss -%.1f\n",
                        g_dailyStats.totalPLToday, acctCcy,
                        g_dailyStats.realizedPLToday, g_dailyStats.floatingPLNow,
                        InpDailyMinProfitTarget, minTargetTag,
-                       InpDailyProfitTarget, InpMaxDailyLossAmount);
+                       InpDailyProfitTarget, dashEffLoss);
    txt += StringFormat("AI Learning  : Mandiri per-Pair (%d Win / %d Loss Closed) | Decay Harian + Jurnal CSV Aktif\n",
                        totalLearnedWins, totalLearnedLosses);
    if(InpEnableMLBridge)
@@ -5747,8 +6583,8 @@ void ProcessTradingEngine()
    }
    else if(g_dailyStats.lossLimitReached)
    {
-      globalGuardMsg = StringFormat("BATAS MAX LOSS HARIAN TERCAPAI (%.2f / -%.0f %s) - Stop s/d besok",
-                                    g_dailyStats.totalPLToday, InpMaxDailyLossAmount, acctCcy);
+      globalGuardMsg = StringFormat("BATAS MAX LOSS HARIAN TERCAPAI (%.2f / -%.1f %s) - Stop s/d besok",
+                                    g_dailyStats.totalPLToday, GetEffectiveDailyMaxLossAmount(), acctCcy);
       globalCanTrade = false;
    }
    else if(g_circuitBreakerEnabled && g_dailyStats.circuitBreakerUntil > TimeCurrent())
@@ -5914,6 +6750,20 @@ void ProcessTradingEngine()
                        (g_pairs[i].eval.sellScore >= requiredScore ||
                         (g_pairs[i].eval.sellScore >= tierBFloor && g_pairs[i].eval.mtfBearCount >= 2)));
 
+      // v4.23 Strategy Entry Gate: Block disabled final strategy labels while preserving MTF_MULTI confluence
+      string blockedStratName = "";
+      if(buyCand && !IsStrategyAllowedForEntry(g_pairs[i].eval.buyMethodName))
+      {
+         blockedStratName = g_pairs[i].eval.buyMethodName;
+         buyCand = false;
+      }
+      if(sellCand && !IsStrategyAllowedForEntry(g_pairs[i].eval.sellMethodName))
+      {
+         if(blockedStratName == "")
+            blockedStratName = g_pairs[i].eval.sellMethodName;
+         sellCand = false;
+      }
+
       if(isXauNewsWindow)
       {
          int minFundBias = MathMax(1, InpXauNewsMinFundBias);
@@ -5925,7 +6775,14 @@ void ProcessTradingEngine()
 
       if(!buyCand && !sellCand)
       {
-         if(isXauNewsWindow)
+         if(blockedStratName != "")
+         {
+            g_pairs[i].eval.statusNote = StringFormat("Strat OFF [%s]", blockedStratName);
+            if(InpVerboseLogs)
+               PrintFormat("[STRATEGY GATE] %s diblokir: strategi [%s] sedang nonaktif (B:%d S:%d)",
+                           sym, blockedStratName, g_pairs[i].eval.buyScore, g_pairs[i].eval.sellScore);
+         }
+         else if(isXauNewsWindow)
             g_pairs[i].eval.statusNote = StringFormat("XAU News Wait (B:%d S:%d / Min:%d | Bias:%+d)",
                                                       g_pairs[i].eval.buyScore, g_pairs[i].eval.sellScore,
                                                       requiredScore, g_pairs[i].eval.news.biasScore);
@@ -6033,7 +6890,7 @@ void ProcessTradingEngine()
          useRunner = false;
       }
       else if(InpEnableTieredEntry && !g_dailyStats.minTargetReached &&
-              g_dailyStats.totalPLToday >= -InpMaxDailyLossAmount * 0.50 &&
+              g_dailyStats.totalPLToday >= -GetEffectiveDailyMaxLossAmount() * 0.50 &&
               chosenScore >= InpTierSMinScore && chosenMtfCnt >= 3 && chosenMethCnt >= 2)
       {
          // Tier S: High-conviction A+ setup (2 Layers x 1.35x lot + Runner TP2)
