@@ -1,6 +1,6 @@
-# MultiPair SmartFiboNews EA + Hybrid AI Layer-2 (`QUANT-STACK-7`)
+# MultiPair SmartFiboNews EA + Hybrid AI Layer-2 (`QUANT-CORE-3`)
 
-Automated Multi-Pair MetaTrader 5 Expert Advisor (`MQL5`) paired with a lightweight local Machine Learning sidecar (`Python`) and real-time telemetry bridge for **VPS Hub** (`vpshub.my.id/#trading`).
+Automated Multi-Pair MetaTrader 5 Expert Advisor (`MQL5` v4.25) paired with a lightweight local Machine Learning sidecar (`Python`) and real-time telemetry bridge for **VPS Hub** (`vpshub.my.id/#trading`).
 
 ---
 
@@ -18,19 +18,19 @@ Automated Multi-Pair MetaTrader 5 Expert Advisor (`MQL5`) paired with a lightwei
 - **Server-Time Rules + WIB Display:** All trading schedules, daily resets, rollover windows, and circuit breaker timers evaluate strictly on **Broker Server Time (`TimeCurrent()`)**, while dashboard messages and logs convert display times to **WIB (UTC+7)**.
 
 ### 2. Layer-2 Local Machine Learning Sidecar (`ml_engine/mt5_ml_engine.py`)
-- **`QUANT-STACK-7` (8-Submodel Super-Ensemble):**
-  - `CatBoost` (Depth-3 & Depth-4 Symmetric Trees)
-  - `LightGBM` + *Monotonic Constraints*
-  - `XGBoost` + *Monotonic Constraints*
-  - `RandomForest` & `ExtraTrees`
-  - `Neural Network MLP` (`48 -> 24` ReLU)
-  - `L2 Logistic Regression` + *Bayesian Shrinkage*
+- **`QUANT-CORE-3` (Compact 3-Model Calibrated Ensemble for 2 vCPU / 4 GB RAM):**
+  - `CatBoost` (Depth-3 Symmetric Oblivious Trees, `42%`)
+  - `LightGBM` + *Monotonic Constraints* (`38%`)
+  - `L2 Logistic Regression` + *Bayesian Shrinkage* (`20%`)
 - **48 Features (Technical + Fundamental + Quant Interactions):**
   - `entry_score`, `ema_dist_atr`, `rsi`, `adx`, `atr_ratio`, `wick_ratio`, `spread_norm`, cyclical session hours (`hour_sin`/`hour_cos`), symbol & method one-hot encodings, 8 non-linear Quant interaction features (`score_per_spread`, `trend_momentum`, `overext_wick`, `vol_sweet_spot`, `score_x_vol`, etc.), and 3 fundamental features (`news_bias_aligned`, `in_news_window`, `fund_tech_synergy`).
-- **Continuous Online Retraining & Autonomous Regime Self-Calibration:**
-  - Automatically retrains every time a closed trade is appended to `MP_SFN_TradeJournal_v4.csv` using **Time-Decay × P/L-Magnitude** sample weighting.
-  - **Auto-Calibrated Threshold (`0.54–0.68`):** Sweeps Out-of-Fold CV predictions on every retrain to maximize Net P/L + WR lift, syncing the dynamic threshold back to the EA via `MP_SFN_MLAdvice.csv`.
-  - **Recent-SL Regime Brake & Structure-Aware Veto:** Reads EA-only setups from `MP_SFN_ClosedHistory.csv` (cached) and live telemetry to tighten the global veto threshold (`+0.02` per trailing SL, up to `+0.06`, ceil `0.70`), apply a 180-min decaying probability penalty per `(symbol, direction)` after SL/cut-loss streaks (resets immediately on TP win), and penalize/veto counter-LTF or broken-Fibo signals while preserving valid `LIQ_SWEEP` stop-hunts.
+- **Purged Chronological Walk-Forward Validation + Platt Calibration:**
+  - Replaces random/non-chronological CV with strictly expanding-window **Purged Walk-Forward Validation** (setup-group isolated + 60-minute time purge/embargo gap) to eliminate future-to-past leakage.
+  - Leak-free **Platt Scaling (Sigmoid Calibration)** gated by nested out-of-fold **Brier Score** and **Log Loss** checks, exporting `brierScore`, `logLoss`, `ece`, and `reliabilityBins` to `MP_SFN_MLReport.json`.
+- **Scheduled Periodic Retraining + Rollback Registry:**
+  - Freezes the active `production_model.pkl` for `<5ms` inference and retrains periodically (default weekly `168h` with `>= 20` new trades, or safety cap `>= 40` trades with `24h` cooldown).
+  - Evaluates `candidate_model.pkl` against production OOS metrics before promotion, automatically backing up `previous_production_model.pkl` for instant `--rollback` or `MP_SFN_MLRollback.trigger` recovery.
+  - **Auto-Threshold (`0.54–0.68`) + Recent-SL Regime Brake:** Sweeps honest Walk-Forward OOS predictions to maximize Net P/L + WR lift, syncing the dynamic threshold back to the EA via `MP_SFN_MLAdvice.csv`, while tightening global/per-pair penalties after trailing SL streaks.
 - **Two-Way Remote Control (`MP_SFN_Control.json`):** Supports live 1-click toggling of **Circuit Breaker (`ON/OFF`)** and **ML Filter (`ACTIVE/SHADOW`)** from VPS Hub without restarting MT5.
 
 ---
@@ -44,7 +44,7 @@ MT5 Terminal (ValetaxIntl-Live8)
   │     └── Writes: MP_SFN_LiveTelemetry.json, MP_SFN_ClosedHistory.csv, MP_SFN_TradeJournal_v4.csv
   │
   ├── ml_engine/mt5_ml_engine.py (systemd: mt5-ml-engine.service, MemoryMax=512M)
-  │     └── Trains QUANT-STACK-7 on TradeJournal -> Infers <5ms -> Writes MP_SFN_MLAdvice.csv
+  │     └── Scheduled QUANT-CORE-3 (Purged WF + Platt) -> Infers <5ms -> Writes MP_SFN_MLAdvice.csv
   │
   └── VPS Hub Dashboard (vpshub.my.id/#trading)
         └── Real-time KPIs, ML Sidecar metrics, Confluence Radar, P/L Charts & Remote Toggles
@@ -56,11 +56,11 @@ MT5 Terminal (ValetaxIntl-Live8)
 
 ```text
 .
-├── MultiPair_SmartFiboNews_EA.mq5   # Main MQL5 Expert Advisor source (v4.22)
+├── MultiPair_SmartFiboNews_EA.mq5   # Main MQL5 Expert Advisor source (v4.25)
 ├── MultiPair_SmartFiboNews_EA.ex5   # Compiled MT5 binary
 ├── open_mt5_vps_tunnel.sh           # SSH tunnel helper for VNC MT5 monitoring
 └── ml_engine/
-    ├── mt5_ml_engine.py             # QUANT-STACK-7 local ML sidecar service
-    ├── mt5-ml-engine.service        # systemd unit configuration (MemoryMax=512M)
-    └── requirements.txt             # Python dependencies (catboost, xgboost, lightgbm, scikit-learn)
+    ├── mt5_ml_engine.py             # QUANT-CORE-3 local ML sidecar service (Purged WF + Platt + Rollback)
+    ├── mt5-ml-engine.service        # systemd unit configuration (MemoryMax=512M, CPUQuota=35%)
+    └── requirements.txt             # Python dependencies (catboost, lightgbm, scikit-learn, numpy)
 ```
