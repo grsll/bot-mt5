@@ -1,5 +1,11 @@
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
+*.egg-info/
 .DS_Store
 state/
+QuantStack_V6/catboost_info/
+QuantStack_V6/data/raw/qs6_xauusd_m1_raw.csv
+QuantStack_V6/data/live/
+*.tmp

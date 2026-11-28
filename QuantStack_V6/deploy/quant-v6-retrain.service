@@ -1,0 +1,15 @@
+[Unit]
+Description=QUANT-STACK V6.0 Scheduled Semi-Online Rolling ML Retrainer
+After=quant-v6-ml.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/quant_stack_v6
+Environment=PYTHONPATH=/opt/quant_stack_v6/src
+Environment=QS6_MT5_FILES_DIR=/opt/mt5/mt5/MQL5/Files
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+ExecStart=/opt/quant_stack_v6/venv/bin/python -m quant_stack_v6.cli.run_online_retrain --min-new-trades 15
+MemoryHigh=128M
+MemoryMax=256M
+Nice=15

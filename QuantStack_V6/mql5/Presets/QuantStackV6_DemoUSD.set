@@ -1,0 +1,29 @@
+; QUANT-STACK V6.0 — Isolated Active High-Frequency Demo USD Preset (Target ~10+ entries/day)
+; Cent 10,000 USC production defaults remain strictly untouched in Config.mqh
+InpEnableActiveMode=true
+InpAllowAsiaSession=true
+InpSignalTimeframe=5
+InpRegimeAdxMin=18.0
+InpRegimeH1DistMin=0.25
+InpMaxSpreadPips=6.5
+InpChaoticAtrMax=3.5
+InpChaoticAtrMin=0.25
+InpMinSignalGapMinutes=10
+InpMinSlPips=25.0
+InpBreakevenTriggerR=0.80
+InpPbATimeStopBars=10
+InpPbBTimeStopBars=14
+InpBaseRiskPct=5.0
+InpHardRiskCapPct=15.0
+InpMaxOpenHeatPct=20.0
+InpMaxSameDirPositions=2
+InpAllowSecondIfFirstBE=true
+InpMinLotRejectRatio=4.0
+InpSoftDailyLossPct=20.0
+InpHardDailyLossPct=35.0
+InpMaxWeeklyDdPct=50.0
+InpHwmTier1DdPct=30.0
+InpHwmTier2DdPct=40.0
+InpHwmTier3HaltPct=55.0
+InpConsecSlPauseCount=5
+InpConsecSlPauseMinutes=30

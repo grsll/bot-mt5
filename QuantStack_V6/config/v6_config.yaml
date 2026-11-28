@@ -1,0 +1,72 @@
+version: "6.0.0"
+instrument:
+  symbol_research: "XAUUSD.vx"
+  symbol_live: "XAUUSD.vxc"
+  pip_size: 0.10
+  point: 0.01
+  digits: 2
+  contract_size: 100.0
+  min_lot: 0.01
+  max_lot: 50.0
+  lot_step: 0.01
+  pip_value_per_001_lot_usc: 0.10
+
+account:
+  account_type: "CENT"
+  currency: "USC"
+  initial_balance_usc: 10000.0
+  leverage: 2000
+
+costs:
+  slippage_pips_normal: 0.50
+  slippage_pips_high_vol: 1.20
+  high_vol_atr_ratio_threshold: 1.50
+  swap_long_pips_per_day: -2.37
+  swap_short_pips_per_day: 0.00
+  commission_usc_per_lot: 0.0
+
+risk:
+  base_risk_pct: 0.0060
+  hard_risk_cap_pct: 0.0125
+  max_open_heat_pct: 0.0150
+  max_same_dir_positions: 1
+  allow_second_if_first_be: true
+  min_lot_reject_ratio: 1.25
+  soft_daily_loss_pct: 0.0200
+  hard_daily_loss_pct: 0.0300
+  max_weekly_dd_pct: 0.0600
+  hwm_tier1_dd_pct: 0.0800
+  hwm_tier2_dd_pct: 0.1200
+  hwm_tier3_halt_pct: 0.1500
+  consec_sl_pause_count: 3
+  consec_sl_pause_minutes: 120
+  consec_sl_throttle_count: 5
+  ml_failsafe_mode: "FAILSAFE_BLOCK_ALL"
+
+session:
+  max_spread_pips: 4.50
+  max_spread_median_mult: 1.60
+  news_shield_before_min: 30
+  news_shield_after_min: 15
+  friday_cutoff_utc_hour: 18
+  friday_cutoff_utc_min: 30
+
+strategy:
+  min_sl_pips: 35.0
+  min_sl_spread_mult: 8.0
+  breakeven_trigger_r: 1.00
+  breakeven_lock_sl_frac: 0.10
+  trail_trigger_r: 1.30
+  trail_atr_mult: 1.20
+  pb_a_timestop_bars: 16
+  pb_b_timestop_bars: 32
+  pb_c_timestop_bars: 16
+  timestop_min_progress_r: 0.50
+
+validation:
+  holdout_days: 180
+  wfa_train_months: 12
+  wfa_test_months: 3
+  wfa_purge_embargo_days: 7
+  monte_carlo_runs: 10000
+  dsr_trials_assumed: 12

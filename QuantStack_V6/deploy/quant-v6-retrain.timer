@@ -1,0 +1,10 @@
+[Unit]
+Description=QUANT-STACK V6.0 Semi-Online ML Rolling Retrain Timer (Every 6h)
+
+[Timer]
+OnCalendar=00,06,12,18:05:00 UTC
+Persistent=true
+Unit=quant-v6-retrain.service
+
+[Install]
+WantedBy=timers.target

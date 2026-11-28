@@ -1,0 +1,8 @@
+{
+  "status": "LOCKED_FOR_PHASE_5",
+  "min_utc": 1698786000,
+  "dev_end_utc": 1780146540,
+  "holdout_start_utc": 1780146540,
+  "holdout_end_utc": 1795698540,
+  "holdout_days": 180
+}

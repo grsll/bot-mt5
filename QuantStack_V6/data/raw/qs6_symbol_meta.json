@@ -1,0 +1,19 @@
+{
+  "symbol": "XAUUSD.vx",
+  "digits": 2,
+  "point": 0.01000000,
+  "tick_size": 0.01000000,
+  "contract_size": 100.00,
+  "stops_level": 31,
+  "swap_long": -23.7000,
+  "swap_short": 0.0000,
+  "server_utc_offset_sec": 7200,
+  "terminal_maxbars": 10000000,
+  "series_first_date": "2026.08.17 18:54:00",
+  "series_server_first_date": "2004.06.11 00:00:00",
+  "first_bar_server": "2023.11.01 00:00:00",
+  "last_bar_server": "2026.11.26 15:08:00",
+  "first_bar_epoch": 1698796800,
+  "last_bar_epoch": 1795705680,
+  "total_bars": 1085485
+}

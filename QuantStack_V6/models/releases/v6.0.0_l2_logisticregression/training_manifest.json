@@ -1,0 +1,33 @@
+{
+  "model_id": "v6.0.0_l2_logisticregression",
+  "model_name": "L2_LogisticRegression",
+  "onnx_parity_max_diff": 1e-07,
+  "oos_metrics": {
+    "model": "L2_LogisticRegression",
+    "family": "STAT",
+    "onnx_vps_ok": true,
+    "folds": 9,
+    "oos_n": 348,
+    "fold_auc_pos_pct": 66.7,
+    "roc_auc": 0.5262,
+    "pr_auc": 0.4403,
+    "brier": 0.24092,
+    "brier_skill": 0.0026,
+    "ece": 0.02533,
+    "precision": 0.4249,
+    "recall": 0.9366,
+    "f1": 0.5846,
+    "opt_thr": 0.35,
+    "kept_ratio_pct": 89.9,
+    "filt_trades": 313,
+    "filt_pf": 1.428,
+    "filt_avg_r": 0.2044,
+    "filt_net_usc": 3789.56,
+    "filt_max_dd_pct": 6.73,
+    "filt50_pf": 1.481,
+    "filt50_trades": 13,
+    "inf_latency_ms": 0.357,
+    "train_eval_sec": 0.21,
+    "composite_score": 0.479
+  }
+}

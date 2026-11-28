@@ -1,0 +1,89 @@
+{
+  "total_clean_m1_bars": 1085485,
+  "dropped_invalid_ohlc": 0,
+  "suspect_spike_bars": 37,
+  "intraday_gaps_gt5m": 600,
+  "weekend_or_holiday_gaps": 164,
+  "first_bar_utc": "2023-10-31T21:00:00+00:00",
+  "last_bar_utc": "2026-11-26T13:08:00+00:00",
+  "coverage_days": 1121.7,
+  "spread_by_session": {
+    "ROLLOVER_DEAD": {
+      "bars": 7575,
+      "median_spread_pips": 2.9,
+      "p95_spread_pips": 8.3
+    },
+    "ASIA": {
+      "bars": 433021,
+      "median_spread_pips": 2.8,
+      "p95_spread_pips": 3.1
+    },
+    "LONDON_OPEN": {
+      "bars": 234169,
+      "median_spread_pips": 2.8,
+      "p95_spread_pips": 2.9
+    },
+    "LDN_NY_OVERLAP": {
+      "bars": 170030,
+      "median_spread_pips": 2.8,
+      "p95_spread_pips": 2.9
+    },
+    "NY_LATE": {
+      "bars": 215673,
+      "median_spread_pips": 2.8,
+      "p95_spread_pips": 2.9
+    },
+    "FRIDAY_CUTOFF": {
+      "bars": 24699,
+      "median_spread_pips": 2.8,
+      "p95_spread_pips": 3.1
+    },
+    "WEEKEND": {
+      "bars": 318,
+      "median_spread_pips": 2.85,
+      "p95_spread_pips": 3.2
+    }
+  },
+  "mean_m1_range_by_utc_hour": {
+    "0": 1.4223,
+    "1": 1.8543,
+    "2": 1.4089,
+    "3": 1.1219,
+    "4": 0.9475,
+    "5": 1.3032,
+    "6": 1.3947,
+    "7": 1.3664,
+    "8": 1.3552,
+    "9": 1.2472,
+    "10": 1.19,
+    "11": 1.2886,
+    "12": 1.7441,
+    "13": 2.2697,
+    "14": 2.2755,
+    "15": 1.9549,
+    "16": 1.5427,
+    "17": 1.3526,
+    "18": 1.2612,
+    "19": 1.1528,
+    "20": 0.9491,
+    "21": 1.0153,
+    "22": 1.1889,
+    "23": 1.2041
+  },
+  "external_gcf_crosscheck": {
+    "available": true,
+    "overlap_days": 774,
+    "daily_return_corr": 0.85274,
+    "median_abs_basis_usd": 14.95,
+    "p95_abs_basis_usd": 61.4
+  },
+  "canonical_bar_counts": {
+    "M1": 1085485,
+    "M5": 217286,
+    "M15": 72664,
+    "H1": 18179,
+    "H4": 4902
+  },
+  "usd_calendar_events": 5537,
+  "usd_high_impact_events": 1532
+}

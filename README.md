@@ -56,11 +56,7 @@ MT5 Terminal (ValetaxIntl-Live8)
 
 ```text
 .
-├── MultiPair_SmartFiboNews_EA.mq5   # Main MQL5 Expert Advisor source (v4.25)
-├── MultiPair_SmartFiboNews_EA.ex5   # Compiled MT5 binary
-├── open_mt5_vps_tunnel.sh           # SSH tunnel helper for VNC MT5 monitoring
-└── ml_engine/
-    ├── mt5_ml_engine.py             # QUANT-CORE-3 local ML sidecar service (Purged WF + Platt + Rollback)
-    ├── mt5-ml-engine.service        # systemd unit configuration (MemoryMax=512M, CPUQuota=35%)
-    └── requirements.txt             # Python dependencies (catboost, lightgbm, scikit-learn, numpy)
+├── QuantStack_V6/                    # Active QUANT-STACK V6.0 (MQL5 EA + 5-strategy engine + FastAPI/ONNX semi-online ML)
+├── MultiPair_SmartFiboNews_EA/       # MultiPair SmartFiboNews EA (v4.54) + ml_engine/
+└── open_mt5_vps_tunnel.sh            # SSH tunnel helper for VNC MT5 monitoring
 ```
