@@ -70,7 +70,7 @@ session:
 strategy:
   active_mode: true
   signal_timeframe_min: 5
-  allow_asia_session: false
+  allow_asia_session: true
   active_enable_pb_a: false
   active_enable_pb_b: true
   active_enable_pb_c: false
