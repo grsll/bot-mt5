@@ -14,8 +14,8 @@ instrument:
 account:
   account_type: "CENT"
   currency: "USC"
-  initial_balance_usc: 10000.0
-  leverage: 2000
+  initial_balance_usc: 2721.12
+  leverage: 1000
 
 costs:
   slippage_pips_normal: 0.50
@@ -26,38 +26,66 @@ costs:
   commission_usc_per_lot: 0.0
 
 risk:
+  use_fixed_lot: true
+  entry_layers: 2
+  fixed_lot_per_layer: 0.05
+  fixed_lot_layer2: 0.00
+  enable_daily_pacing: true
+  daily_target_boost_usc: 150.0
+  daily_target_normal_usc: 300.0
+  daily_target_max_usc: 500.0
+  turbo_lot_per_layer: 0.08
+  boost_lot_per_layer: 0.06
+  normal_lot_per_layer: 0.04
+  ratchet_floor_boost_usc: 65.0
+  ratchet_floor_normal_usc: 220.0
+  layer1_tp_r: 1.00
+  layer2_lock_frac_on_tp1: 0.35
+  auto_be_l2_on_l1_tp: true
   base_risk_pct: 0.0060
   hard_risk_cap_pct: 0.0125
-  max_open_heat_pct: 0.0150
-  max_same_dir_positions: 1
+  max_open_heat_pct: 0.1200
+  max_same_dir_positions: 2
   allow_second_if_first_be: true
   min_lot_reject_ratio: 1.25
-  soft_daily_loss_pct: 0.0200
-  hard_daily_loss_pct: 0.0300
-  max_weekly_dd_pct: 0.0600
-  hwm_tier1_dd_pct: 0.0800
-  hwm_tier2_dd_pct: 0.1200
-  hwm_tier3_halt_pct: 0.1500
-  consec_sl_pause_count: 3
-  consec_sl_pause_minutes: 120
-  consec_sl_throttle_count: 5
+  soft_daily_loss_pct: 0.0800
+  hard_daily_loss_pct: 0.1500
+  max_weekly_dd_pct: 0.2500
+  hwm_tier1_dd_pct: 0.1800
+  hwm_tier2_dd_pct: 0.2500
+  hwm_tier3_halt_pct: 0.3500
+  consec_sl_pause_count: 4
+  consec_sl_pause_minutes: 45
+  consec_sl_throttle_count: 8
   ml_failsafe_mode: "FAILSAFE_BLOCK_ALL"
 
 session:
-  max_spread_pips: 4.50
-  max_spread_median_mult: 1.60
+  max_spread_pips: 6.50
+  max_spread_median_mult: 2.00
   news_shield_before_min: 30
   news_shield_after_min: 15
   friday_cutoff_utc_hour: 18
   friday_cutoff_utc_min: 30
 
 strategy:
-  min_sl_pips: 35.0
+  active_mode: true
+  signal_timeframe_min: 5
+  allow_asia_session: false
+  active_enable_pb_a: false
+  active_enable_pb_b: true
+  active_enable_pb_c: false
+  active_enable_pb_d: false
+  active_enable_pb_e: false
+  min_signal_gap_minutes: 5
+  min_sl_pips: 28.0
+  max_sl_pips: 60.0
+  active_tp_rr: 1.50
+  ml_decision_threshold: 0.35
   min_sl_spread_mult: 8.0
-  breakeven_trigger_r: 1.00
-  breakeven_lock_sl_frac: 0.10
-  trail_trigger_r: 1.30
-  trail_atr_mult: 1.20
+  breakeven_trigger_r: 0.80
+  breakeven_lock_sl_frac: 0.15
+  trail_trigger_r: 1.15
+  trail_atr_mult: 1.15
   pb_a_timestop_bars: 16
   pb_b_timestop_bars: 32
   pb_c_timestop_bars: 16

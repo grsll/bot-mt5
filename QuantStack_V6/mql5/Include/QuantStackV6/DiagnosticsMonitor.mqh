@@ -35,9 +35,24 @@ private:
       return "CHAOTIC_EVENT";
    }
 
+   string JsonEsc(const string raw) const
+   {
+      string s = raw;
+      StringReplace(s, "\\", "/");
+      StringReplace(s, "\"", "'");
+      StringReplace(s, "\r", " ");
+      StringReplace(s, "\n", " ");
+      StringReplace(s, "\t", " ");
+      return s;
+   }
+
    void WriteVpsHubTelemetry(const datetime utcNow, const string sym, const ENUM_QS6_SESSION sess,
                              const ENUM_QS6_REGIME reg, const QS6FeatureVector &fv,
-                             const double lastMlProb, const string lastStatus) const
+                             const double lastMlProb, const string lastStatus,
+                             const QS6DailyPaceState &paceState, const string paceModeStr,
+                             const string paceBannerInput, const double activeLot,
+                             const QS6PositionMeta &openMeta[], const int openMetaCount,
+                             const QS6DecisionDiag &diag) const
    {
       double bal  = AccountInfoDouble(ACCOUNT_BALANCE);
       double eq   = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -50,7 +65,9 @@ private:
       string anam = AccountInfoString(ACCOUNT_NAME);
       long   alog = AccountInfoInteger(ACCOUNT_LOGIN);
       long   alev = AccountInfoInteger(ACCOUNT_LEVERAGE);
-      bool   isCent = (StringFind(ccy, "USC") >= 0);
+      string ccyUp = ccy; StringToUpper(ccyUp);
+      string symUp = sym; StringToUpper(symUp);
+      bool   isCent = (StringFind(ccyUp, "USC") >= 0 || StringFind(ccyUp, "CENT") >= 0 || StringFind(symUp, ".VXC") >= 0);
 
       datetime srvNow = TimeCurrent();
       long offsetSec  = (long)srvNow - (long)utcNow;
@@ -84,19 +101,91 @@ private:
          double pl  = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
          double pips = (pt == POSITION_TYPE_BUY) ? ((cp - op) / 0.10) : ((op - cp) / 0.10);
          bool slProt = (pt == POSITION_TYPE_BUY) ? (sl >= op) : (sl > 0 && sl <= op);
+         string dirLabel = (pt == POSITION_TYPE_BUY) ? "BUY" : "SELL";
+         string posCmt   = PositionGetString(POSITION_COMMENT);
+         int    lyrIdx   = (StringFind(posCmt, "QS6_L2_") >= 0) ? 2 : 1;
+         string gMode    = paceModeStr;
+         string pbName   = "PB_B_TREND_PULLBACK";
+         double mlP      = lastMlProb;
+         double mlT      = InpTesterDecisionThr;
+         string eTrig    = posCmt;
+         string eRsn     = "";
+         for(int m = 0; m < openMetaCount; m++)
+         {
+            if(openMeta[m].ticket == tkt)
+            {
+               lyrIdx = openMeta[m].layerIndex;
+               if(StringLen(openMeta[m].gearMode) > 0)     gMode  = openMeta[m].gearMode;
+               if(StringLen(openMeta[m].playbook) > 0)     pbName = openMeta[m].playbook;
+               if(openMeta[m].mlProb > 0.0)                mlP    = openMeta[m].mlProb;
+               if(openMeta[m].mlThr > 0.0)                 mlT    = openMeta[m].mlThr;
+               if(StringLen(openMeta[m].entryTrigger) > 0) eTrig  = openMeta[m].entryTrigger;
+               if(StringLen(openMeta[m].entryReason) > 0)  eRsn   = openMeta[m].entryReason;
+               break;
+            }
+         }
          if(openCnt > 0) posJson += ",";
          posJson += StringFormat(
-            "{\"ticket\":%I64u,\"symbol\":\"%s\",\"direction\":\"%s\",\"volume\":%.2f,"
+            "{\"ticket\":%I64u,\"symbol\":\"%s\",\"type\":\"%s\",\"direction\":\"%s\",\"isEa\":true,\"volume\":%.2f,"
             "\"openPrice\":%.2f,\"currentPrice\":%.2f,\"sl\":%.2f,\"tp\":%.2f,"
-            "\"pips\":%.1f,\"profit\":%.2f,\"slProtected\":%s,\"comment\":\"%s\"}",
-            tkt, psym, (pt == POSITION_TYPE_BUY ? "BUY" : "SELL"), vol,
-            op, cp, sl, tp, pips, pl, (slProt ? "true" : "false"), PositionGetString(POSITION_COMMENT)
+            "\"pips\":%.1f,\"profit\":%.2f,\"slProtected\":%s,\"openTimeUtc\":%I64d,\"comment\":\"%s\","
+            "\"layerIndex\":%d,\"gearMode\":\"%s\",\"playbook\":\"%s\",\"mlProb\":%.4f,\"mlThreshold\":%.4f,"
+            "\"entryTrigger\":\"%s\",\"entryReason\":\"%s\"}",
+            tkt, JsonEsc(psym), dirLabel, dirLabel, vol,
+            op, cp, sl, tp, pips, pl, (slProt ? "true" : "false"),
+            (long)(PositionGetInteger(POSITION_TIME) - offsetSec),
+            JsonEsc(posCmt),
+            lyrIdx, JsonEsc(gMode), JsonEsc(pbName), mlP, mlT,
+            JsonEsc(eTrig), JsonEsc(eRsn)
          );
          openCnt++;
       }
 
-      string regName  = RegimeName(reg);
-      string sessName = SessionName(sess);
+      string regName   = RegimeName(reg);
+      string sessName  = SessionName(sess);
+      int    cfgLayers = MathMax(1, MathMin(2, InpEntryLayers));
+      double cfgLot    = InpUseFixedLot ? ((activeLot > 0.0) ? activeLot : InpFixedLotPerLayer) : 0.00;
+      double cfgLot2   = (InpUseFixedLot && cfgLayers == 2) ? ((InpFixedLotLayer2 > 0.0 && !InpEnableDailyPacing) ? InpFixedLotLayer2 : cfgLot) : 0.00;
+      string paceBannerStr = (StringLen(paceBannerInput) > 0)
+         ? (paceBannerInput + " | Fixed")
+         : (InpUseFixedLot
+            ? ((cfgLayers == 2)
+               ? StringFormat("QUANT-STACK V6.0 (%s | 2L %.2f+%.2f Fixed)", regName, cfgLot, cfgLot2)
+               : StringFormat("QUANT-STACK V6.0 (%s | 1L x %.2f Fixed)", regName, cfgLot))
+            : StringFormat("QUANT-STACK V6.0 (%s | Risk %.2f%%)", regName, InpBaseRiskPct));
+
+      bool isCalmGear = (paceState.paceMode == QS6_PACE_BOOST || paceState.paceMode == QS6_PACE_NORMAL);
+      bool isTurboOn  = (InpEnableDailyPacing && paceState.paceMode == QS6_PACE_TURBO);
+      string scanTfStr = (InpSignalTimeframe == PERIOD_M5) ? "M5" : "M15";
+      double repSlPips   = (InpMaxSlPips > 0.0) ? InpMaxSlPips : 55.0;
+      double repTp1Pips  = NormalizeDouble(45.0 * InpLayer1TpR, 1);
+      double repTp2Pips  = NormalizeDouble(45.0 * InpActiveTpRR, 1);
+      double dMinT = InpEnableDailyPacing ? InpDailyTargetBoost  : 150.0;
+      double dMidT = InpEnableDailyPacing ? InpDailyTargetNormal : 300.0;
+      double dMaxT = InpEnableDailyPacing ? InpDailyTargetMax    : 500.0;
+
+      string diagJson = StringFormat(
+         "{\n"
+         "    \"state\": \"%s\",\n"
+         "    \"gateCode\": \"%s\",\n"
+         "    \"headline\": \"%s\",\n"
+         "    \"detail\": \"%s\",\n"
+         "    \"cooldownSec\": %d,\n"
+         "    \"updatedAtUtc\": %I64d,\n"
+         "    \"gates\": {\n"
+         "      \"daily\": \"%s\",\n"
+         "      \"session\": \"%s\",\n"
+         "      \"regime\": \"%s\",\n"
+         "      \"setup\": \"%s\",\n"
+         "      \"ml\": \"%s\",\n"
+         "      \"risk\": \"%s\"\n"
+         "    }\n"
+         "  }",
+         JsonEsc(diag.state), JsonEsc(diag.gateCode), JsonEsc(diag.headline), JsonEsc(diag.detail),
+         diag.cooldownSec, (long)((diag.updatedUtc > 0) ? diag.updatedUtc : utcNow),
+         JsonEsc(diag.dailyGate), JsonEsc(diag.sessionGate), JsonEsc(diag.regimeGate),
+         JsonEsc(diag.setupGate), JsonEsc(diag.mlGate), JsonEsc(diag.riskGate)
+      );
 
       string tele = StringFormat(
          "{\n"
@@ -126,34 +215,37 @@ private:
          "  \"bot\": {\n"
          "    \"sessionMsg\": \"%s [%s]\",\n"
          "    \"globalGuardMsg\": \"%s\",\n"
-         "    \"paceMode\": \"V6_REGIME\",\n"
-         "    \"paceBanner\": \"QUANT-STACK V6.0 (%s | Risk %.2f%%)\",\n"
-         "    \"modeSantai\": false,\n"
-         "    \"profitTargetReached\": false,\n"
-         "    \"lossLimitReached\": false,\n"
+         "    \"paceMode\": \"%s\",\n"
+         "    \"paceBanner\": \"%s\",\n"
+         "    \"modeSantai\": %s,\n"
+         "    \"profitTargetReached\": %s,\n"
+         "    \"lossLimitReached\": %s,\n"
          "    \"circuitBreakerEnabled\": true,\n"
          "    \"circuitBreakerUntil\": 0,\n"
-         "    \"consecGlobalSLToday\": 0,\n"
-         "    \"entriesToday\": 0,\n"
-         "    \"realizedPLToday\": 0.00,\n"
+         "    \"consecGlobalSLToday\": %d,\n"
+         "    \"entriesToday\": %d,\n"
+         "    \"realizedPLToday\": %.2f,\n"
          "    \"floatingPLToday\": %.2f,\n"
          "    \"totalPLToday\": %.2f,\n"
          "    \"peakPLToday\": %.2f,\n"
-         "    \"dailyMinTarget\": 0.00,\n"
-         "    \"dailyMidTarget\": 0.00,\n"
-         "    \"dailyMaxTarget\": 0.00,\n"
+         "    \"activeFloorPL\": %.2f,\n"
+         "    \"floorArmed\": %s,\n"
+         "    \"floorHitToday\": %s,\n"
+         "    \"dailyMinTarget\": %.2f,\n"
+         "    \"dailyMidTarget\": %.2f,\n"
+         "    \"dailyMaxTarget\": %.2f,\n"
          "    \"dailyMaxLoss\": %.2f,\n"
-         "    \"entryLayers\": 1,\n"
-         "    \"lotPerLayer\": 0.00,\n"
-         "    \"xauTurboMode\": false,\n"
-         "    \"xauTurboTF\": \"M15\",\n"
-         "    \"xauTurboRefreshSec\": 10,\n"
-         "    \"tpL1Pips\": 0.0,\n"
-         "    \"tpL2Pips\": 0.0,\n"
+         "    \"entryLayers\": %d,\n"
+         "    \"lotPerLayer\": %.2f,\n"
+         "    \"xauTurboMode\": %s,\n"
+         "    \"xauTurboTF\": \"%s\",\n"
+         "    \"xauTurboRefreshSec\": 5,\n"
+         "    \"tpL1Pips\": %.1f,\n"
+         "    \"tpL2Pips\": %.1f,\n"
          "    \"slMode\": \"STRUCTURAL_ATR_V6\",\n"
-         "    \"slPips\": 0.0,\n"
+         "    \"slPips\": %.1f,\n"
          "    \"dynamicPairSLTP\": true,\n"
-         "    \"slPlusOnTP1\": true\n"
+         "    \"slPlusOnTP1\": %s\n"
          "  },\n"
          "  \"mlEngine\": {\n"
          "    \"enabled\": true,\n"
@@ -174,12 +266,13 @@ private:
          "    \"boostMethodsCount\": 2,\n"
          "    \"revisedMethodsCount\": 0\n"
          "  },\n"
+         "  \"decisionExplain\": %s,\n"
          "  \"openPositions\": [%s],\n"
          "  \"pairs\": [\n"
-         "    {\"symbol\":\"%s\",\"baseCcy\":\"XAU\",\"quoteCcy\":\"USD\",\"scanTF\":\"M15\","
+         "    {\"symbol\":\"%s\",\"baseCcy\":\"XAU\",\"quoteCcy\":\"USD\",\"scanTF\":\"%s\","
          "\"mtfSummary\":\"H1:%s (%s)\",\"htfTrend\":\"%s\",\"ltfStructure\":\"%s\","
-         "\"buyScore\":0,\"sellScore\":0,\"requiredScore\":0,\"buyMethod\":\"PB_A..PB_E\","
-         "\"sellMethod\":\"PB_A..PB_E\",\"buyCandidates\":\"PB_A,PB_B,PB_C,PB_D,PB_E\",\"sellCandidates\":\"PB_A,PB_B,PB_C,PB_D,PB_E\","
+         "\"buyScore\":0,\"sellScore\":0,\"requiredScore\":0,\"buyMethod\":\"PB_B_PULLBACK\","
+         "\"sellMethod\":\"PB_B_PULLBACK\",\"buyCandidates\":\"PB_B1,PB_B2,TURBO\",\"sellCandidates\":\"PB_B1,PB_B2,TURBO\","
          "\"revisedNote\":\"\",\"buyMethodValid\":true,\"sellMethodValid\":true,"
          "\"spreadPips\":%.2f,\"atrPips\":%.1f,\"atrRatio\":%.2f,\"emaDistAtr\":%.2f,"
          "\"wickRatio\":%.2f,\"rsi\":%.1f,\"adx\":%.1f,\"snrLabel\":\"%s\","
@@ -196,15 +289,24 @@ private:
          bal, eq, fpl, mar, fmar, mlvl,
          (TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) ? "true" : "false"),
          (MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false"),
-         sessName, regName, lastStatus, regName, InpBaseRiskPct,
-         fpl, fpl, MathMax(0.0, fpl), maxDailyLossMoney,
+         sessName, regName, lastStatus, paceModeStr, paceBannerStr,
+         (isCalmGear ? "true" : "false"),
+         ((paceState.targetReachedToday || paceState.floorHitToday) ? "true" : "false"),
+         (paceState.lossLimitReachedToday ? "true" : "false"),
+         paceState.consecSLToday, paceState.entriesToday,
+         paceState.realizedPLToday, paceState.floatingPLToday, paceState.totalPLToday, paceState.peakPLToday,
+         paceState.activeFloorPL, (paceState.floorArmed ? "true" : "false"), (paceState.floorHitToday ? "true" : "false"),
+         dMinT, dMidT, dMaxT, maxDailyLossMoney, cfgLayers, cfgLot,
+         (isTurboOn ? "true" : "false"), scanTfStr, repTp1Pips, repTp2Pips, repSlPips,
+         (InpAutoBeL2OnL1Tp ? "true" : "false"),
+         diagJson,
          posJson,
-         sym, htfStr, regName, htfStr, regName,
+         sym, scanTfStr, htfStr, regName, htfStr, regName,
          spreadP, atrP, atrR, (fv.valid ? fv.vals[10] : 0.0),
          (fv.valid ? fv.vals[15] : 0.0), rsiVal, adxVal, regName,
          sessName, (fv.isNewsShield ? "ON" : "OFF"),
          (fv.isNewsShield ? "true" : "false"), (fv.isNewsShield ? "true" : "false"),
-         h1Slope, lastStatus, openCnt, fpl, lastMlProb, lastMlProb, regName
+         h1Slope, lastStatus, openCnt, fpl, lastMlProb, lastMlProb, paceModeStr
       );
 
       int tf = FileOpen("MP_SFN_LiveTelemetry.json", FILE_WRITE | FILE_TXT | FILE_ANSI);
@@ -342,7 +444,12 @@ public:
 
    void Update(const datetime utcNow, const string sym, const ENUM_QS6_SESSION sess,
                const ENUM_QS6_REGIME reg, const QS6FeatureVector &fv, const int openPosCount,
-               const double lastMlProb, const string lastStatus, const bool forceWrite = false)
+               const double lastMlProb, const string lastStatus,
+               const QS6DailyPaceState &paceState, const string paceModeStr,
+               const string paceBannerStr, const double activeLot,
+               const QS6PositionMeta &openMeta[], const int openMetaCount,
+               const QS6DecisionDiag &diag,
+               const bool forceWrite = false)
    {
       if(!MQLInfoInteger(MQL_TESTER))
       {
@@ -354,9 +461,11 @@ public:
             {
                string js = StringFormat(
                   "{\"version\":\"%s\",\"utc\":%I64d,\"symbol\":\"%s\",\"balance\":%.2f,\"equity\":%.2f,"
-                  "\"session\":%d,\"regime\":%d,\"open_positions\":%d,\"last_status\":\"%s\"}\n",
+                  "\"session\":%d,\"regime\":%d,\"pace_mode\":\"%s\",\"realized_today\":%.2f,"
+                  "\"open_positions\":%d,\"last_status\":\"%s\"}\n",
                   QS6_VERSION, (long)utcNow, sym, AccountInfoDouble(ACCOUNT_BALANCE),
-                  AccountInfoDouble(ACCOUNT_EQUITY), (int)sess, (int)reg, openPosCount, lastStatus
+                  AccountInfoDouble(ACCOUNT_EQUITY), (int)sess, (int)reg,
+                  paceModeStr, paceState.realizedPLToday, openPosCount, JsonEsc(lastStatus)
                );
                FileWriteString(fh, js);
                FileClose(fh);
@@ -366,7 +475,8 @@ public:
          if(forceWrite || (utcNow - m_lastTelemetryUtc) >= 10)
          {
             m_lastTelemetryUtc = utcNow;
-            WriteVpsHubTelemetry(utcNow, sym, sess, reg, fv, lastMlProb, lastStatus);
+            WriteVpsHubTelemetry(utcNow, sym, sess, reg, fv, lastMlProb, lastStatus, paceState,
+                                 paceModeStr, paceBannerStr, activeLot, openMeta, openMetaCount, diag);
          }
 
          if(forceWrite || (utcNow - m_lastMarketUtc) >= 5)
@@ -384,8 +494,9 @@ public:
 
       if(MQLInfoInteger(MQL_VISUAL_MODE) || !MQLInfoInteger(MQL_TESTER))
       {
-         Comment(StringFormat("QUANT-STACK V6.0 (%s) | Bal=%.2f Eq=%.2f | %s / %s | Open=%d | %s",
+         Comment(StringFormat("QUANT-STACK V6.0 (%s) | Bal=%.2f Eq=%.2f | Today=%+.2f [%s] | %s / %s | Open=%d | %s",
                               sym, AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY),
+                              paceState.totalPLToday, paceModeStr,
                               SessionName(sess), RegimeName(reg), openPosCount, lastStatus));
       }
    }

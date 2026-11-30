@@ -24,6 +24,31 @@ enum ENUM_QS6_REGIME
    REGIME_RANGE_LOW_VOL  = 3
 };
 
+enum ENUM_QS6_PACE_MODE
+{
+   QS6_PACE_TURBO         = 0, // Stage 1: 0 -> +150 USC (Aggressive M5 Offense)
+   QS6_PACE_BOOST         = 1, // Stage 2: +150 -> +300 USC (Medium-Fast Growth + Profit Protect)
+   QS6_PACE_NORMAL        = 2, // Stage 3: +300 -> +500 USC (Selective A+ Cruise + Profit Lock)
+   QS6_PACE_TARGET_LOCKED = 3  // Stage 4: >= +500 USC (Daily Max Target Reached)
+};
+
+struct QS6DailyPaceState
+{
+   ENUM_QS6_PACE_MODE paceMode;
+   double             realizedPLToday;
+   double             floatingPLToday;
+   double             totalPLToday;
+   double             peakPLToday;
+   double             peakRealizedToday;
+   double             activeFloorPL;
+   bool               floorArmed;
+   bool               floorHitToday;
+   bool               targetReachedToday;
+   bool               lossLimitReachedToday;
+   int                entriesToday;
+   int                consecSLToday;
+};
+
 struct QS6FeatureVector
 {
    bool     valid;
@@ -36,6 +61,10 @@ struct QS6FeatureVector
    double   rollingMedSpread;
    double   ema20M15;
    double   ema50M15;
+   double   ema20M5;
+   double   ema50M5;
+   double   m5AtrPrice;
+   double   m5AtrPips;
    double   rsi14M15;
    double   bbUpper;
    double   bbLower;
@@ -70,6 +99,23 @@ struct QS6SignalCandidate
    double           plannedRR;
    int              priority;
    string           reason;
+   string           reasonDetail;
+};
+
+struct QS6DecisionDiag
+{
+   string   state;
+   string   gateCode;
+   string   headline;
+   string   detail;
+   string   dailyGate;
+   string   sessionGate;
+   string   regimeGate;
+   string   setupGate;
+   string   mlGate;
+   string   riskGate;
+   int      cooldownSec;
+   datetime updatedUtc;
 };
 
 struct QS6MLResponse
@@ -95,6 +141,13 @@ struct QS6PositionMeta
    string   playbook;
    bool     beMoved;
    int      barsLimit;
+   long     groupId;
+   int      layerIndex;
+   string   gearMode;
+   double   mlProb;
+   double   mlThr;
+   string   entryTrigger;
+   string   entryReason;
 };
 
 #endif

@@ -13,6 +13,7 @@ class CFeatureEngine
 {
 private:
    string m_symbol;
+   int m_hM5Atr,  m_hM5Ema20,  m_hM5Ema50;
    int m_hM15Atr, m_hM15Ema20, m_hM15Ema50, m_hM15Rsi, m_hM15BB;
    int m_hH1Atr,  m_hH1Ema50,  m_hH1Ema200, m_hH1Adx;
    int m_hH4Atr,  m_hH4Ema50,  m_hH4Ema200;
@@ -47,6 +48,10 @@ public:
    bool Init(const string sym)
    {
       m_symbol    = sym;
+      m_hM5Atr    = iATR(sym, PERIOD_M5, 14);
+      m_hM5Ema20  = iMA(sym, PERIOD_M5, 20, 0, MODE_EMA, PRICE_CLOSE);
+      m_hM5Ema50  = iMA(sym, PERIOD_M5, 50, 0, MODE_EMA, PRICE_CLOSE);
+
       m_hM15Atr   = iATR(sym, PERIOD_M15, 14);
       m_hM15Ema20 = iMA(sym, PERIOD_M15, 20, 0, MODE_EMA, PRICE_CLOSE);
       m_hM15Ema50 = iMA(sym, PERIOD_M15, 50, 0, MODE_EMA, PRICE_CLOSE);
@@ -62,7 +67,8 @@ public:
       m_hH4Ema50  = iMA(sym, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
       m_hH4Ema200 = iMA(sym, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
 
-      return (m_hM15Atr != INVALID_HANDLE && m_hM15Ema20 != INVALID_HANDLE &&
+      return (m_hM5Atr != INVALID_HANDLE && m_hM5Ema20 != INVALID_HANDLE && m_hM5Ema50 != INVALID_HANDLE &&
+              m_hM15Atr != INVALID_HANDLE && m_hM15Ema20 != INVALID_HANDLE &&
               m_hM15Ema50 != INVALID_HANDLE && m_hM15Rsi != INVALID_HANDLE &&
               m_hM15BB != INVALID_HANDLE && m_hH1Atr != INVALID_HANDLE &&
               m_hH1Ema50 != INVALID_HANDLE && m_hH1Ema200 != INVALID_HANDLE &&
@@ -72,7 +78,8 @@ public:
 
    void Release()
    {
-      IndicatorRelease(m_hM15Atr);  IndicatorRelease(m_hM15Ema20);
+      IndicatorRelease(m_hM5Atr);  IndicatorRelease(m_hM5Ema20);  IndicatorRelease(m_hM5Ema50);
+      IndicatorRelease(m_hM15Atr); IndicatorRelease(m_hM15Ema20);
       IndicatorRelease(m_hM15Ema50);IndicatorRelease(m_hM15Rsi);
       IndicatorRelease(m_hM15BB);   IndicatorRelease(m_hH1Atr);
       IndicatorRelease(m_hH1Ema50); IndicatorRelease(m_hH1Ema200);
@@ -140,6 +147,13 @@ public:
       out.rollingMedSpread = md.RollingMedianSpreadPips();
       out.ema20M15         = m15Ema20[0];
       out.ema50M15         = m15Ema50[0];
+      double m5AtrBuf[], m5Ema20Buf[], m5Ema50Buf[];
+      ArraySetAsSeries(m5AtrBuf, true); ArraySetAsSeries(m5Ema20Buf, true); ArraySetAsSeries(m5Ema50Buf, true);
+      double m5AtrPx = (CopyBuffer(m_hM5Atr, 0, 1, 2, m5AtrBuf) >= 1 && m5AtrBuf[0] > 0.05) ? m5AtrBuf[0] : (0.55 * atr15);
+      out.m5AtrPrice       = m5AtrPx;
+      out.m5AtrPips        = m5AtrPx / pip;
+      out.ema20M5          = (CopyBuffer(m_hM5Ema20, 0, 1, 2, m5Ema20Buf) >= 1 && m5Ema20Buf[0] > 0.0) ? m5Ema20Buf[0] : m15Ema20[0];
+      out.ema50M5          = (CopyBuffer(m_hM5Ema50, 0, 1, 2, m5Ema50Buf) >= 1 && m5Ema50Buf[0] > 0.0) ? m5Ema50Buf[0] : m15Ema50[0];
       out.rsi14M15         = m15Rsi[0];
       out.bbUpper          = bbUp[0];
       out.bbLower          = bbLo[0];

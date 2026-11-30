@@ -335,7 +335,7 @@ class LivePlaybookTracker:
         pb_map = bundle_pb_thresholds or {}
         thr = float(pb_map.get(playbook, base_thr))
         if "_ACT_" in (signal_id or ""):
-            thr = max(thr, 0.42)
+            thr = max(thr, 0.35)
 
         st = self._rolling_stats.get(playbook)
         if st:
@@ -349,7 +349,7 @@ class LivePlaybookTracker:
             elif n >= 4 and wr >= 0.60 and avg_r >= 0.25:
                 thr -= 0.02
 
-        return round(float(np.clip(thr, 0.38, 0.53)), 4)
+        return round(float(np.clip(thr, 0.35, 0.53)), 4)
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:

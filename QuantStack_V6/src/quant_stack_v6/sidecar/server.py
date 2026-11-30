@@ -235,7 +235,29 @@ def create_app(bundle_path: Path | None = None, mt5_files_dir: Path | None = Non
         verdict = "ALLOW" if cal_p >= eff_thr else "VETO"
         edge_mult = compute_bounded_edge_multiplier(cal_p, req.planned_rr)
         lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        mon.record_inference(lat_ms, cal_p)
+        ml_explain = (
+            f"ML meloloskan sinyal {req.direction.upper()} ({req.playbook}): probabilitas menang terkalibrasi "
+            f"{cal_p * 100.0:.1f}% >= ambang {eff_thr * 100.0:.1f}% (edge mult {edge_mult:.2f}x)."
+            if verdict == "ALLOW"
+            else f"ML menahan sinyal {req.direction.upper()} ({req.playbook}): probabilitas menang terkalibrasi "
+            f"{cal_p * 100.0:.1f}% di bawah ambang minimum {eff_thr * 100.0:.1f}%."
+        )
+        mon.record_inference(
+            lat_ms,
+            cal_p,
+            {
+                "signal_id": req.signal_id,
+                "decision_utc": int(req.decision_utc),
+                "playbook": req.playbook,
+                "regime": str(req.regime),
+                "direction": req.direction.upper(),
+                "cal_prob": round(cal_p, 5),
+                "threshold": round(eff_thr, 4),
+                "verdict": verdict,
+                "reason": ml_explain,
+            },
+        )
+        _publish_vps_hub_ml_report(bundle, mon, mt5_files, tracker)
 
         append_feature_snapshot(
             mt5_files,
