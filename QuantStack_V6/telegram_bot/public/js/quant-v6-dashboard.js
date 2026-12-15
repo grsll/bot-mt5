@@ -1563,7 +1563,7 @@
     const risk = ov?.risk || {};
     const ccy = ov?.meta?.account?.currency || "USD";
     const lotFixed = num(rt.lotFixed ?? rt.lotTurbo ?? rt.lotNormal, 0.08);
-    const lotPureEa = num(rt.lotPureEa, 0.05);
+    const lotPureEa = num(rt.lotPureEa, 0.10);
     const tgOn = rt.tgCopierEnabled !== false && rt.strategies?.TG_SIGNAL_COPIER !== false;
     const pureEaOn = rt.pureEaEnabled !== false;
 

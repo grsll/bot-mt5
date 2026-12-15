@@ -127,12 +127,20 @@ def get_mt5_activity_status(
         has_unprotected_tg = any(not bool(p.get("slProtected", False)) for p in tg_positions)
         has_ea = len(ea_positions) > 0
         has_unprotected_ea = any(not bool(p.get("slProtected", False)) for p in ea_positions)
+        pending_dirs = sorted(
+            {
+                str(o.get("direction", "") or "").upper()
+                for o in pending_orders
+                if str(o.get("direction", "") or "").upper() in ("BUY", "SELL")
+            }
+        )
         active_dirs = sorted(
             {
                 str(p.get("direction", "") or "").upper()
                 for p in positions
                 if str(p.get("direction", "") or "").upper() in ("BUY", "SELL")
             }
+            | set(pending_dirs)
         )
         tg_summary = [
             {
@@ -156,6 +164,7 @@ def get_mt5_activity_status(
             "has_any_open_pos": len(positions) > 0,
             "has_tg_open_pos": has_tg,
             "has_tg_pending_orders": has_tg_pending,
+            "pending_directions": pending_dirs,
             "has_unprotected_tg_pos": has_unprotected_tg,
             "has_ea_open_pos": has_ea,
             "has_unprotected_ea_pos": has_unprotected_ea,
@@ -300,8 +309,12 @@ def _extract_active_directions(activity: dict) -> set[str]:
         for d in (activity.get("active_directions") or [])
         if str(d or "").upper() in ("BUY", "SELL")
     }
+    for d in activity.get("pending_directions") or []:
+        du = str(d or "").upper()
+        if du in ("BUY", "SELL"):
+            dirs.add(du)
     if not dirs:
-        for key in ("tg_open_positions", "ea_open_positions"):
+        for key in ("tg_open_positions", "ea_open_positions", "pending_orders"):
             for p in activity.get(key) or []:
                 d = str(p.get("direction", "") or "").upper()
                 if d in ("BUY", "SELL"):
@@ -342,17 +355,20 @@ def evaluate_secondary_gate(
         return False, "SKIP_G2_EA_ACTIVE_ENTRY"
 
     has_tg = bool(activity.get("has_tg_open_pos", False))
+    has_tg_pend = bool(activity.get("has_tg_pending_orders", False))
     has_unprot_tg = bool(activity.get("has_unprotected_tg_pos", has_tg))
     if has_tg and has_unprot_tg:
         return False, f"SKIP_G2_TG_ACTIVE_ENTRY(owner={active_tg_owner or 'unknown'})"
 
-    if activity.get("has_any_open_pos", False) or has_ea or has_tg:
+    if activity.get("has_any_open_pos", False) or has_ea or has_tg or has_tg_pend:
         sig_d = str(signal_dir or "").upper()
         active_dirs = _extract_active_directions(activity)
-        if sig_d in ("BUY", "SELL") and active_dirs == {sig_d}:
-            return True, "OK_BE_SAME_DIR"
         if sig_d in ("BUY", "SELL") and active_dirs and sig_d not in active_dirs:
             return False, "SKIP_G2_OPPOSITE_DIR_ACTIVE"
+        if has_tg_pend and not (has_ea or has_tg):
+            return False, f"SKIP_G2_TG_PENDING_ACTIVE(owner={active_tg_owner or 'unknown'})"
+        if sig_d in ("BUY", "SELL") and active_dirs == {sig_d}:
+            return True, "OK_BE_SAME_DIR"
         if has_ea and not has_tg:
             return False, "SKIP_G2_EA_ACTIVE_ENTRY"
         return False, f"SKIP_G2_ACTIVE_ENTRY(owner={active_tg_owner or 'unknown'})"
@@ -727,13 +743,22 @@ def format_signal_notification(route: str, payload_sig: dict, title: str, role: 
     else:
         tp_group_label = f"🎯 TP {payload_sig['tp1_pips']:.0f}p / {payload_sig['tp2_pips']:.0f}p"
 
+    def _format_zone_levels(px_list: list[float], prefix_start: int) -> str:
+        pts: list[float] = []
+        for px in px_list:
+            if px > 0.0 and all(abs(px - prev) >= 0.02 for prev in pts):
+                pts.append(px)
+        return " | ".join(f"L{prefix_start + idx} @<b>{px:.2f}</b>" for idx, px in enumerate(pts))
+
     if route == "LIMIT":
-        l1_px, _lmid_px, l2_px = compute_zone_limit_prices(
+        l1_px, lmid_px, l2_px = compute_zone_limit_prices(
             payload_sig["direction"], payload_sig["zone_low"], payload_sig["zone_high"]
         )
+        levels_txt = _format_zone_levels([l1_px, lmid_px, l2_px], 1)
+        limit_cnt = levels_txt.count("@<b>")
         return (
-            f"📌 <b>{payload_sig['direction']} LIMIT (2 Ujung Zona)</b> · {src_label}\n"
-            f"📍 L1 @<b>{l1_px:.2f}</b> | L2 @<b>{l2_px:.2f}</b> (Exp 4j)\n"
+            f"📌 <b>{payload_sig['direction']} LIMIT ({limit_cnt} Limit Zona)</b> · {src_label}\n"
+            f"📍 {levels_txt} (GTC)\n"
             f"🛑 SL <b>{payload_sig['sl_price']:.2f}</b> | {tp_group_label}"
         )
     if route == "INSTANT":
@@ -750,12 +775,14 @@ def format_signal_notification(route: str, payload_sig: dict, title: str, role: 
     has_zone = payload_sig["zone_low"] > 0.0 and payload_sig["zone_high"] > 0.0
     if route == "FOLLOWUP_FULL":
         if has_zone:
-            z1, _zmid, z2 = compute_zone_limit_prices(
+            z1, zmid, z2 = compute_zone_limit_prices(
                 payload_sig["direction"], payload_sig["zone_low"], payload_sig["zone_high"]
             )
+            levels_txt = _format_zone_levels([z1, zmid, z2], 2)
+            limit_cnt = levels_txt.count("@<b>")
             return (
-                f"🔧 <b>UPDATE L1 + 2 LIMIT ({payload_sig['direction']})</b> · {src_label}\n"
-                f"📍 L2 @<b>{z1:.2f}</b> | L3 @<b>{z2:.2f}</b>\n"
+                f"🔧 <b>UPDATE L1 + {limit_cnt} LIMIT ({payload_sig['direction']})</b> · {src_label}\n"
+                f"📍 {levels_txt} (GTC)\n"
                 f"🛑 SL <b>{payload_sig['sl_price']:.2f}</b> | {tp_group_label}"
             )
         return (
@@ -766,12 +793,14 @@ def format_signal_notification(route: str, payload_sig: dict, title: str, role: 
     icon = "🔁" if is_reentry else ("🟢" if payload_sig["direction"] == "BUY" else "🔴")
     hdr = f"REENTRY {payload_sig['direction']}" if is_reentry else f"SINYAL {payload_sig['direction']}"
     if has_zone:
-        z1, _zmid, z2 = compute_zone_limit_prices(
+        z1, zmid, z2 = compute_zone_limit_prices(
             payload_sig["direction"], payload_sig["zone_low"], payload_sig["zone_high"]
         )
+        levels_txt = _format_zone_levels([z1, zmid, z2], 2)
+        limit_cnt = levels_txt.count("@<b>")
         return (
-            f"{icon} <b>{hdr} (1 MKT + 2 LIMIT)</b> · {src_label}\n"
-            f"📍 L2 @<b>{z1:.2f}</b> | L3 @<b>{z2:.2f}</b>\n"
+            f"{icon} <b>{hdr} (1 MKT + {limit_cnt} LIMIT)</b> · {src_label}\n"
+            f"📍 {levels_txt} (GTC)\n"
             f"🛑 SL <b>{payload_sig['sl_price']:.2f}</b> | {tp_group_label}"
         )
     return (
@@ -921,6 +950,16 @@ class MultiGroupCoordinator:
 
         now = self._now_fn()
         activity = self._activity_fn()
+        if (
+            activity.get("telemetry_ok", False)
+            and not bool(activity.get("has_tg_open_pos", False))
+            and not bool(activity.get("has_tg_pending_orders", False))
+            and not bool(activity.get("has_pending_cmd", False))
+            and self.state.get("active_tg_owner")
+            and (now - float(self.state.get("active_tg_owner_utc", 0.0) or 0.0)) >= 5.0
+        ):
+            self.state["active_tg_owner"] = ""
+            self.state["active_tg_owner_utc"] = 0.0
         allowed, reason = evaluate_secondary_gate(
             now=now,
             activity=activity,
@@ -1003,6 +1042,17 @@ class MultiGroupCoordinator:
 
         activity = self._activity_fn()
         has_tg_open = bool(activity.get("has_tg_open_pos", False))
+        has_tg_pending = bool(activity.get("has_tg_pending_orders", False))
+        if (
+            activity.get("telemetry_ok", False)
+            and not has_tg_open
+            and not has_tg_pending
+            and not bool(activity.get("has_pending_cmd", False))
+            and self.state.get("active_tg_owner")
+            and (now - float(self.state.get("active_tg_owner_utc", 0.0) or 0.0)) >= 5.0
+        ):
+            self.state["active_tg_owner"] = ""
+            self.state["active_tg_owner_utc"] = 0.0
         active_owner = str(self.state.get("active_tg_owner", "") or "")
 
         if kind == "MGMT":
@@ -1101,7 +1151,12 @@ class MultiGroupCoordinator:
                     )
                     return "SKIP_G1_EA_UNPROTECTED_ACTIVE"
 
-                if (activity.get("has_any_open_pos", False) or has_ea_open or has_tg_open) and pri_dir in ("BUY", "SELL"):
+                if (
+                    activity.get("has_any_open_pos", False)
+                    or has_ea_open
+                    or has_tg_open
+                    or has_tg_pending
+                ) and pri_dir in ("BUY", "SELL"):
                     active_dirs = _extract_active_directions(activity)
                     if active_dirs and pri_dir not in active_dirs:
                         act_dir_str = "/".join(sorted(active_dirs))

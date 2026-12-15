@@ -144,7 +144,7 @@ function normalizeRuntimeConfig(raw = {}, pair = "xau") {
   const minSlPips = clampNum(raw.minSlPips, 5, 3000, defs.minSlPips, 1);
   const maxSlPips = Math.max(minSlPips, clampNum(raw.maxSlPips, 5, 5000, defs.maxSlPips, 1));
   const tp1R = clampNum(raw.tp1R, 0.25, 10, defs.tp1R, 2);
-  const tp2R = Math.max(tp1R, clampNum(raw.tp2R, 0.30, 15, defs.tp2R, 2));
+  const tp2R = clampNum(raw.tp2R, 0.30, 15, defs.tp2R, 2);
   const lotVal = clampNum(raw.lotFixed ?? raw.lotTurbo ?? raw.lotNormal, 0.01, 5.0, defs.lotTurbo, 2);
   const lotPureEa = clampNum(raw.lotPureEa, 0.01, 5.0, defs.lotPureEa, 2);
   return {

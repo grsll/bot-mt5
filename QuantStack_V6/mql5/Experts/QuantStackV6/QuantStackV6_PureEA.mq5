@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                          QuantStackV6_PureEA.mq5 |
-//|   QUANT-STACK V6.2 PURE EA (XAUUSD Only · Rule-Only · Zero Grid) |
+//|   QUANT-STACK V6.2 PURE EA (XAUUSD Only | Rule-Only | Zero Grid) |
 //|   Standalone MT5 EA for Strategy Tester & Isolated Chart Mode    |
 //+------------------------------------------------------------------+
 #property copyright "QUANT-STACK V6.2 PURE EA (XAUUSD)"
@@ -87,6 +87,26 @@ bool CheckSymbolBeDirectionLock(const string sym, const ENUM_ORDER_TYPE reqType,
       if(!slProt)
       {
          reasonOut = "LOCK_UNPROTECTED_ACTIVE";
+         return false;
+      }
+   }
+   int otTotal = OrdersTotal();
+   for(int i = 0; i < otTotal; i++)
+   {
+      ulong otkt = OrderGetTicket(i);
+      if(otkt == 0 || !OrderSelect(otkt)) continue;
+      if(OrderGetString(ORDER_SYMBOL) != sym) continue;
+
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_BUY_STOP &&
+         ot != ORDER_TYPE_SELL_LIMIT && ot != ORDER_TYPE_SELL_STOP)
+         continue;
+
+      bool ordIsBuy = (ot == ORDER_TYPE_BUY_LIMIT || ot == ORDER_TYPE_BUY_STOP);
+      bool sameDir  = (reqType == ORDER_TYPE_BUY) ? ordIsBuy : !ordIsBuy;
+      if(!sameDir)
+      {
+         reasonOut = "LOCK_OPPOSITE_PENDING_ORDER";
          return false;
       }
    }

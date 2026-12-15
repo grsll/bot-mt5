@@ -10,12 +10,7 @@
 
 class CDiagnosticsMonitor
 {
-private:
-   datetime m_lastHeartbeatUtc;
-   datetime m_lastTelemetryUtc;
-   datetime m_lastMarketUtc;
-   datetime m_lastOhlcvUtc;
-
+public:
    string SessionName(const ENUM_QS6_SESSION s) const
    {
       if(s == SESS_ASIA)           return "ASIA";
@@ -34,6 +29,12 @@ private:
       if(r == REGIME_RANGE_LOW_VOL)  return "RANGE_LOW_VOL";
       return "CHAOTIC_EVENT";
    }
+
+private:
+   datetime m_lastHeartbeatUtc;
+   datetime m_lastTelemetryUtc;
+   datetime m_lastMarketUtc;
+   datetime m_lastOhlcvUtc;
 
    string JsonEsc(const string raw) const
    {
@@ -213,6 +214,8 @@ private:
       double effMaxSl    = (rtCfg.maxSlPips > 0.0) ? rtCfg.maxSlPips : InpMaxSlPips;
       double effTp1R     = (rtCfg.tp1R >= 0.25)    ? rtCfg.tp1R      : InpLayer1TpR;
       double effTp2R     = (rtCfg.tp2R >= 0.30)    ? rtCfg.tp2R      : InpActiveTpRR;
+      int    pureEaLayers = MathMax(1, InpPureEaEntryLayers);
+      double pureEaLot    = (rtCfg.lotPureEa > 0.0) ? rtCfg.lotPureEa : InpPureEaLotPerLayer;
       double repSlPips   = (effMaxSl > 0.0) ? effMaxSl : 55.0;
       double midSlRef    = (effMinSl > 0.0 && effMaxSl > 0.0) ? (0.5 * (effMinSl + effMaxSl)) : repSlPips;
       double repTp1Pips  = NormalizeDouble(midSlRef * effTp1R, 1);
@@ -340,6 +343,10 @@ private:
          "    \"dailyMaxLoss\": %.2f,\n"
          "    \"entryLayers\": %d,\n"
          "    \"lotPerLayer\": %.2f,\n"
+         "    \"pureEaEntryLayers\": %d,\n"
+         "    \"pureEaLotPerLayer\": %.2f,\n"
+         "    \"pureEaNearTpBePips\": %.1f,\n"
+         "    \"pureEaBeLockPips\": %.1f,\n"
          "    \"xauTurboMode\": %s,\n"
          "    \"xauTurboTF\": \"%s\",\n"
          "    \"xauTurboRefreshSec\": 5,\n"
@@ -403,6 +410,7 @@ private:
          paceState.realizedPLToday, paceState.floatingPLToday, paceState.totalPLToday, paceState.peakPLToday,
          paceState.activeFloorPL, (paceState.floorArmed ? "true" : "false"), (paceState.floorHitToday ? "true" : "false"),
          dMinT, dMidT, dMaxT, maxDailyLossMoney, cfgLayers, cfgLot,
+         pureEaLayers, pureEaLot, InpPureEaNearTpBePips, InpPureEaBeLockPips,
          (isTurboOn ? "true" : "false"), scanTfStr, repTp1Pips, repTp2Pips, repSlPips,
          (InpAutoBeL2OnL1Tp ? "true" : "false"),
          rtJson,

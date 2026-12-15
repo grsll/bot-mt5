@@ -1592,14 +1592,14 @@ public:
             {
                string evWib  = md.FormatWibHHMM(evUtc);
                string resWib = md.FormatWibHHMM(resUtc);
-               headlineOut = StringFormat("Belum Entry: News Shield — %s (Rilis %s)", evName, evWib);
-               detailOut   = StringFormat("Kena berita High-Impact USD: %s (rilis %s). Aturan proteksi -%d menit s/d +%d menit. Bot baru bisa jalan lagi pukul %s (±%d menit lagi).",
+               headlineOut = StringFormat("Belum Entry: News Shield - %s (Rilis %s)", evName, evWib);
+               detailOut   = StringFormat("Kena berita High-Impact USD: %s (rilis %s). Aturan proteksi -%d menit s/d +%d menit. Bot baru bisa jalan lagi pukul %s (~%d menit lagi).",
                                           evName, evWib, InpNewsBeforeMin, InpNewsAfterMin, resWib, remMin);
-               regGateOut  = StringFormat("BLOCK: %s | Jalan lagi %s (±%dm)", evName, resWib, remMin);
+               regGateOut  = StringFormat("BLOCK: %s | Jalan lagi %s (~%dm)", evName, resWib, remMin);
             }
             else
             {
-               headlineOut = "Belum Entry: News Shield Selesai — Menunggu Candle M5 Berikutnya";
+               headlineOut = "Belum Entry: News Shield Selesai - Menunggu Candle Berikutnya";
                detailOut   = StringFormat("Jendela News Shield (-%d menit s/d +%d menit) baru saja berakhir. Bot akan kembali memindai entry otomatis saat candle M5 berikutnya close.",
                                           InpNewsBeforeMin, InpNewsAfterMin);
                regGateOut  = "BLOCK: Menunggu candle M5 pasca-news";

@@ -150,7 +150,7 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
       });
       const ovAll = await mon.getOverview({ period: "all", tz: "WIB" });
       assert.equal(ovAll.performance.totalTrades, 2);
-      assert.equal(ovAll.performance.netProfit, 60);
+      assert.equal(ovAll.performance.netProfit, 80);
       assert.equal(ovAll.performance.winRate, 50);
       assert.equal(ovAll.performance.profitFactor, 2);
       assert.equal(ovAll.risk.minLotRejectorWarning, false);
@@ -335,60 +335,51 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
       });
 
       const defCfg = await mon.readRuntimeConfig();
-      assert.equal(defCfg.modeProfile, "3GEAR_TURBO");
+      assert.equal(defCfg.modeProfile, "DUAL");
       assert.equal(defCfg.turboTrendRelax, true);
-      assert.equal(defCfg.strategies.PB_B_TREND_PULLBACK, true);
-      assert.equal(defCfg.strategies.PB_F_FIBO_RETRACE, true);
-      assert.equal(defCfg.strategies.PB_SND_SUPPLY_DEMAND, true);
-      assert.equal(defCfg.strategies.PB_AVG_SMART_AVERAGING, true);
+      assert.equal(defCfg.strategies.TG_SIGNAL_COPIER, true);
+      assert.equal(defCfg.strategies.S24_M5_FAST_SCALP, true);
+      assert.equal(defCfg.strategies.S25_M1_TREND_SWING, true);
+      assert.equal(defCfg.strategies.S02_EMA_RIBBON_PB, true);
       assert.equal(defCfg.strategies.PB_A_SESSION_BREAKOUT, false);
 
       const ovBefore = await mon.getOverview({ period: "all", tz: "WIB" });
-      const trendBefore = ovBefore.strategyPerformance.rows.find((r) => r.code === "PB_B_TREND_PULLBACK");
-      const fiboBefore = ovBefore.strategyPerformance.rows.find((r) => r.code === "PB_F_FIBO_RETRACE");
-      const sndBefore = ovBefore.strategyPerformance.rows.find((r) => r.code === "PB_SND_SUPPLY_DEMAND");
-      const avgBefore = ovBefore.strategyPerformance.rows.find((r) => r.code === "PB_AVG_SMART_AVERAGING");
+      const s24Before = ovBefore.strategyPerformance.rows.find((r) => r.code === "S24_M5_FAST_SCALP");
+      const s02Before = ovBefore.strategyPerformance.rows.find((r) => r.code === "S02_EMA_RIBBON_PB");
       const brkBefore = ovBefore.strategyPerformance.rows.find((r) => r.code === "PB_A_SESSION_BREAKOUT");
-      assert.equal(trendBefore.status, "ACTIVE");
-      assert.equal(trendBefore.enabled, true);
-      assert.equal(fiboBefore.status, "ACTIVE");
-      assert.equal(fiboBefore.enabled, true);
-      assert.equal(sndBefore.status, "ACTIVE");
-      assert.equal(sndBefore.enabled, true);
-      assert.equal(avgBefore.status, "ACTIVE");
-      assert.equal(avgBefore.enabled, true);
+      assert.equal(s24Before.status, "ACTIVE");
+      assert.equal(s24Before.enabled, true);
+      assert.equal(s02Before.status, "ACTIVE");
+      assert.equal(s02Before.enabled, true);
       assert.equal(brkBefore.status, "OFF");
       assert.equal(brkBefore.enabled, false);
 
       const updated = await mon.updateRuntimeConfig({
         modeProfile: "HIGH_WR",
-        strategies: { PB_A_SESSION_BREAKOUT: true, PB_B_TREND_PULLBACK: false, PB_F_FIBO_RETRACE: true },
+        strategies: { PB_A_SESSION_BREAKOUT: true, S02_EMA_RIBBON_PB: false, PB_F_FIBO_RETRACE: true },
       });
       assert.equal(updated.modeProfile, "HIGH_WR");
       assert.equal(updated.turboTrendRelax, false);
       assert.equal(updated.strategies.PB_A_SESSION_BREAKOUT, true);
-      assert.equal(updated.strategies.PB_B_TREND_PULLBACK, false);
+      assert.equal(updated.strategies.S02_EMA_RIBBON_PB, false);
       assert.equal(updated.strategies.PB_F_FIBO_RETRACE, true);
-      assert.equal(updated.strategies.PB_SND_SUPPLY_DEMAND, true);
-      assert.equal(updated.strategies.PB_AVG_SMART_AVERAGING, true);
+      assert.equal(updated.strategies.S24_M5_FAST_SCALP, true);
 
       const rawTxt = await fs.readFile(path.join(tmpDir, "qs6_runtime_config.txt"), "utf8");
       const parsed = parseRuntimeConfigTxt(rawTxt);
       assert.equal(parsed.modeProfile, "HIGH_WR");
       assert.equal(parsed.strategies.PB_A_SESSION_BREAKOUT, true);
       assert.equal(parsed.strategies.PB_F_FIBO_RETRACE, true);
-      assert.equal(parsed.strategies.PB_SND_SUPPLY_DEMAND, true);
-      assert.equal(parsed.strategies.PB_AVG_SMART_AVERAGING, true);
+      assert.equal(parsed.strategies.S24_M5_FAST_SCALP, true);
       assert.ok(serializeRuntimeConfigTxt(parsed).includes("mode_profile=HIGH_WR"));
       assert.ok(serializeRuntimeConfigTxt(parsed).includes("pb_f=1"));
-      assert.ok(serializeRuntimeConfigTxt(parsed).includes("pb_snd=1"));
-      assert.ok(serializeRuntimeConfigTxt(parsed).includes("pb_avg=1"));
+      assert.ok(serializeRuntimeConfigTxt(parsed).includes("s24=1"));
 
       const ovAfter = await mon.getOverview({ period: "all", tz: "WIB" });
       assert.equal(ovAfter.runtimeConfig.modeProfile, "HIGH_WR");
-      const trendAfter = ovAfter.strategyPerformance.rows.find((r) => r.code === "PB_B_TREND_PULLBACK");
+      const s02After = ovAfter.strategyPerformance.rows.find((r) => r.code === "S02_EMA_RIBBON_PB");
       const brkAfter = ovAfter.strategyPerformance.rows.find((r) => r.code === "PB_A_SESSION_BREAKOUT");
-      assert.equal(trendAfter.status, "OFF");
+      assert.equal(s02After.status, "OFF");
       assert.equal(brkAfter.status, "ACTIVE");
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
@@ -441,7 +432,7 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
       assert.equal(ml.shadowAssistant.timerStatus, "active");
 
       const ov = await mon.getOverview({ period: "all", tz: "WIB" });
-      assert.equal(ov.meta.mlStatus, "SHADOW");
+      assert.equal(ov.meta.mlStatus, "PURE_EA");
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
@@ -647,11 +638,11 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
 
       const xauDef = await mon.readRuntimeConfig(null, "xau");
       assert.equal(xauDef.pair, "xau");
-      assert.equal(xauDef.symbol, "XAUUSD.vxc");
+      assert.equal(xauDef.symbol, "XAUUSD.r");
       assert.equal(xauDef.weekendOnly, false);
       assert.equal(xauDef.lotTurbo, 0.08);
-      assert.equal(xauDef.minSlPips, 30);
-      assert.equal(xauDef.maxSlPips, 62);
+      assert.equal(xauDef.minSlPips, 20);
+      assert.equal(xauDef.maxSlPips, 42);
 
       const xauUpdated = await mon.updateRuntimeConfig(
         {
@@ -663,7 +654,7 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
           minSlPips: 35,
           maxSlPips: 65,
           tp1R: 1.3,
-          tp2R: 2.0,
+          tp2R: 0.95,
         },
         "xau",
       );
@@ -672,7 +663,7 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
       assert.equal(xauUpdated.minSlPips, 35);
       assert.equal(xauUpdated.maxSlPips, 65);
       assert.equal(xauUpdated.tp1R, 1.3);
-      assert.equal(xauUpdated.tp2R, 2.0);
+      assert.equal(xauUpdated.tp2R, 0.95);
 
       const rawXauTxt = await fs.readFile(path.join(tmpDir, "qs6_runtime_config.txt"), "utf8");
       assert.match(rawXauTxt, /^mode_profile=HIGH_WR$/m);
@@ -682,7 +673,7 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
 
       const ov = await mon.getOverview({ pair: "xau", period: "all", tz: "WIB" });
       assert.equal(ov.meta.pair, "xau");
-      assert.equal(ov.meta.symbol, "XAUUSD.vxc");
+      assert.equal(ov.meta.symbol, "XAUUSD.r");
       assert.equal(ov.meta.availablePairs.length, 1);
       assert.equal(ov.meta.availablePairs[0].id, "xau");
     } finally {
@@ -890,7 +881,15 @@ describe("QUANT-STACK V6.0 backend monitor", () => {
         path.join(tmpDir, "MP_SFN_LiveTelemetry.json"),
         JSON.stringify({
           updatedAtUtc: now,
-          account: { balance: 9462.37, equity: 9462.37, floatingPL: 0, currency: "USC", isCent: true },
+          account: {
+            balance: 9462.37,
+            equity: 9462.37,
+            floatingPL: 0,
+            netCashflowAll: 9500.0,
+            netCashflowToday: 0.0,
+            currency: "USC",
+            isCent: true,
+          },
           bot: { paceMode: "COPIER", totalPLToday: -113.88, realizedPLToday: -113.88 },
           market: { symbol: "XAUUSD.r", bid: 3715.0, ask: 3715.2 },
         }),

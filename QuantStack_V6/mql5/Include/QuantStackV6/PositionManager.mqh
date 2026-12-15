@@ -159,7 +159,9 @@ public:
             m.riskMoney  = NormalizeDouble(m.initSlDist * vol * Qs6SymbolContractMult(m_symbol), 2);
             if(m.riskMoney <= 0.0) m.riskMoney = 48.0;
             string posCmt = PositionGetString(POSITION_COMMENT);
-            bool isTgSynced = (StringFind(posCmt, "QS6_TGL") == 0 || StringFind(posCmt, "QS6_TG_") == 0);
+            bool isTgSynced = (StringFind(posCmt, "QS6_TGL") == 0 ||
+                               StringFind(posCmt, "QS6_TG_") == 0 ||
+                               StringFind(posCmt, "TG_COPIER") >= 0);
             m.playbook   = isTgSynced ? "TG_SIGNAL_COPIER" : "PURE_EA_SYNCED";
             m.beMoved    = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? (sl >= m.entryPrice) : (sl > 0 && sl <= m.entryPrice);
             m.barsLimit  = isTgSynced ? 0 : InpPbBTimeStopBars;
@@ -174,7 +176,10 @@ public:
                }
             }
             m.groupId    = matchedGrp;
-            m.layerIndex = (StringFind(posCmt, "QS6_L2_") >= 0) ? 2 : 1;
+            if(StringFind(posCmt, "QS6_L4_") >= 0 || StringFind(posCmt, "QS6_TGL4") >= 0) m.layerIndex = 4;
+            else if(StringFind(posCmt, "QS6_L3_") >= 0 || StringFind(posCmt, "QS6_TGL3") >= 0) m.layerIndex = 3;
+            else if(StringFind(posCmt, "QS6_L2_") >= 0 || StringFind(posCmt, "QS6_TGL2") >= 0) m.layerIndex = 2;
+            else m.layerIndex = 1;
             m.gearMode   = "TURBO";
             m.entryTrigger = posCmt;
             m.entryReason  = "Auto-synced live V6 position (" + posCmt + ")";
@@ -212,7 +217,7 @@ public:
       SaveState(arr, cnt);
    }
 
-   bool ProtectGroupToBreakeven(const long groupId, QS6PositionMeta &arr[], int &cnt)
+   bool ProtectGroupToBreakeven(const long groupId, QS6PositionMeta &arr[], int &cnt, const int closedLayerIdx = 1)
    {
       if(groupId <= 0) return false;
       int digits = (int)SymbolInfoInteger(m_symbol, SYMBOL_DIGITS);
@@ -250,7 +255,7 @@ public:
             PrintFormat("[QS6_AUTO_BE] Group TP hit -> L%d #%I64u SL+ moved to %.2f (+%.2fR)", arr[i].layerIndex, arr[i].ticket, beLvl, lockFrac);
             m_ev.LogSlProtected(TimeGMT(), arr[i].ticket, arr[i].groupId, arr[i].layerIndex, m_symbol,
                                 (ptType == POSITION_TYPE_BUY ? "BUY" : "SELL"), arr[i].entryPrice, beLvl,
-                                lockFrac, "L1_TP1_AUTO_SL_PLUS");
+                                lockFrac, StringFormat("L%d_TP_AUTO_SL_PLUS", closedLayerIdx));
          }
       }
       if(anyModified) SaveState(arr, cnt);
@@ -842,7 +847,7 @@ public:
                targetSL = beLvl;
          }
 
-         if(progR >= InpTrailTriggerR && sigAtr > 0.0)
+         if(arr[i].playbook != "TG_SIGNAL_COPIER" && progR >= InpTrailTriggerR && sigAtr > 0.0)
          {
             double trDist = InpTrailAtrMult * sigAtr;
             double trLvl  = (ptType == POSITION_TYPE_BUY) ? (refPx - trDist) : (refPx + trDist);
@@ -916,8 +921,8 @@ public:
          }
 
          double targetSL = curSL;
-         // 2. Breakeven >= +1.0R
-         if(!deferL2Be && !arr[i].beMoved && progR >= InpBreakevenTriggerR)
+         // 2. Breakeven >= +1.0R (Pure EA only; TG Copier uses Smart BE / manual BE)
+         if(arr[i].playbook != "TG_SIGNAL_COPIER" && !deferL2Be && !arr[i].beMoved && progR >= InpBreakevenTriggerR)
          {
             double beLvl = (pt == POSITION_TYPE_BUY) ? (arr[i].entryPrice + InpBreakevenLockFrac * slD)
                                                      : (arr[i].entryPrice - InpBreakevenLockFrac * slD);
@@ -925,8 +930,8 @@ public:
                targetSL = beLvl;
          }
 
-         // 3. Closed-M15 ATR Trailing >= +1.3R
-         if(progR >= InpTrailTriggerR && m15Atr > 0.0)
+         // 3. Closed-M15 ATR Trailing >= +1.3R (Pure EA only)
+         if(arr[i].playbook != "TG_SIGNAL_COPIER" && progR >= InpTrailTriggerR && m15Atr > 0.0)
          {
             double trDist = InpTrailAtrMult * m15Atr;
             double trLvl  = (pt == POSITION_TYPE_BUY) ? (closedM15Close - trDist) : (closedM15Close + trDist);

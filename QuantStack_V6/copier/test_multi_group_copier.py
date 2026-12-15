@@ -14,6 +14,7 @@ from telegram_copier import (
     MultiGroupCoordinator,
     clamp_secondary_sl,
     classify_channel,
+    format_signal_notification,
     get_mt5_activity_status,
     load_copier_state,
     save_copier_state,
@@ -640,6 +641,67 @@ class TestMultiGroupCoordinator(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r_g1_same, "INSTANT")
         self.assertEqual(len(dispatched2), 1)
         self.assertEqual(dispatched2[-1][0][1]["direction"], "BUY")
+
+    async def test_pending_limit_opposite_dir_blocked_and_owner_resets_and_3limit_notif(self):
+        dispatched = []
+        notifs = []
+        state = _fresh_state()
+        state["active_tg_owner"] = "secondary"
+        state["active_tg_owner_utc"] = 90000.0
+        activity = {
+            "telemetry_ok": True,
+            "has_any_open_pos": False,
+            "has_tg_open_pos": False,
+            "has_tg_pending_orders": False,
+            "has_unprotected_tg_pos": False,
+            "has_ea_open_pos": False,
+            "has_unprotected_ea_pos": False,
+            "has_unprotected_any_pos": False,
+            "active_directions": [],
+            "pending_directions": [],
+            "has_pending_cmd": False,
+            "open_count": 0,
+            "bid": 4000.0,
+            "ask": 4000.2,
+        }
+        coord = MultiGroupCoordinator(
+            state,
+            secondary_grace_sec=0.0,
+            activity_fn=lambda: activity,
+            paused_fn=lambda: False,
+            dispatch_fn=lambda *a, **kw: dispatched.append((a, kw)),
+            notify_fn=lambda msg: notifs.append(msg),
+            save_fn=lambda st: None,
+            now_fn=lambda: 90120.0,
+        )
+        # Stale owner "secondary" should auto-clear when no TG pos & no pending orders exist
+        r_mgmt_cleared = await coord.handle_message("primary", "-1003506764454", "Group 1", 910, "Set BE")
+        self.assertEqual(r_mgmt_cleared, "SKIP_MGMT_NO_TG_POS")
+        self.assertEqual(state["active_tg_owner"], "")
+
+        # Opposite pending limit order (BUY LIMIT) blocks Group 1 SELL NOW
+        activity["has_tg_pending_orders"] = True
+        activity["pending_directions"] = ["BUY"]
+        activity["active_directions"] = ["BUY"]
+        r_opp_pend = await coord.handle_message("primary", "-1003506764454", "Group 1", 911, "GOLD SELL NOW")
+        self.assertEqual(r_opp_pend, "SKIP_G1_OPPOSITE_DIR_ACTIVE")
+        self.assertEqual(len(dispatched), 0)
+
+        # Verify 3-Limit GTC notification text matches EA execution
+        sig_3lim = {
+            "direction": "BUY",
+            "zone_low": 4000.0,
+            "zone_high": 4005.0,
+            "sl_price": 3995.0,
+            "tp1_pips": 60.0,
+            "tp2_pips": 100.0,
+        }
+        lim_txt = format_signal_notification("LIMIT", sig_3lim, "Group 1", "primary")
+        self.assertIn("3 Limit Zona", lim_txt)
+        self.assertIn("L1 @<b>4004.70</b> | L2 @<b>4002.50</b> | L3 @<b>4000.30</b> (GTC)", lim_txt)
+        full_txt = format_signal_notification("OPEN_FULL", sig_3lim, "Group 1", "primary")
+        self.assertIn("1 MKT + 3 LIMIT", full_txt)
+        self.assertIn("L2 @<b>4004.70</b> | L3 @<b>4002.50</b> | L4 @<b>4000.30</b> (GTC)", full_txt)
 
 
 if __name__ == "__main__":

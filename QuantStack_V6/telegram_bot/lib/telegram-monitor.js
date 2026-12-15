@@ -332,8 +332,8 @@ function readRuntimeLot() {
 
 function readRuntimePureEaLot() {
   const map = readRuntimeConfigMap();
-  const val = Number(map.lot_pure_ea || 0.08);
-  return Number.isFinite(val) && val > 0 ? val.toFixed(2) : "0.08";
+  const val = Number(map.lot_pure_ea || 0.10);
+  return Number.isFinite(val) && val > 0 ? val.toFixed(2) : "0.10";
 }
 
 function readRuntimePauseEa() {
@@ -1289,8 +1289,8 @@ async function handleCommand(chatId, text, msgObj = null) {
       dispatchExternalSignalToEa(parsed, fwdSrc, rawText, act, mode);
       const icon = parsed.direction === "BUY" ? "🟢" : "🔴";
       const titleLbl = parsed.isLimit ? `📌 <b>PENDING ${parsed.direction} LIMIT (FORWARD)</b>` : `📥 <b>SINYAL FORWARD TERDETEKSI</b>`;
-      const actionLbl = parsed.isLimit ? `XAUUSD.r ${parsed.direction} LIMIT (Exp 4 jam)` : `XAUUSD.r ${parsed.direction}`;
-      const execDesc = parsed.isLimit ? "pasang 2 Pending Limit ujung zona" : "eksekusi 1 Market + 2 Limit ujung zona";
+      const actionLbl = parsed.isLimit ? `XAUUSD.r ${parsed.direction} LIMIT (GTC)` : `XAUUSD.r ${parsed.direction}`;
+      const execDesc = parsed.isLimit ? "pasang 3 Pending Limit zona (GTC)" : "eksekusi 1 Market + 3 Limit zona (GTC)";
       await sendMessage(
         chatId,
         `${titleLbl}\n` +
@@ -1427,7 +1427,9 @@ async function bootstrap() {
     const cmdRes = await tgCall("setMyCommands", {
       commands: [
         { command: "panel", description: "Panel kontrol cepat (Pause Bot, BE+, Close All)" },
-        { command: "lot", description: "Cek atau ubah Lot per Layer manual" },
+        { command: "pureea", description: "Aktifkan / matikan Pure EA (XAUUSD)" },
+        { command: "lotea", description: "Cek atau ubah Lot Pure EA per Layer" },
+        { command: "lot", description: "Cek atau ubah Lot TG Copier per Layer" },
         { command: "status", description: "Status akun MT5, simbol & bot" },
         { command: "positions", description: "Posisi terbuka & floating P/L" },
         { command: "balance", description: "Saldo, equity & P/L hari ini" },

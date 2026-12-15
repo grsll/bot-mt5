@@ -89,7 +89,7 @@ input double                  InpTrailTriggerR         = 9.90;                  
 input double                  InpTrailAtrMult          = 1.25;                        // ATR trailing multiplier
 input double                  InpTimeStopMinProgressR  = 0.35;                        // Min R progress to avoid time-stop
 
-input group "=== 5. Pure EA Engine (XAUUSD Only · Rule-Only) ==="
+input group "=== 5. Pure EA Engine (XAUUSD Only | Rule-Only) ==="
 input bool                    InpEnablePureEa          = true;                        // Enable internal Pure EA (XAUUSD Only, Rule-Only)
 input int                     InpPureEaEntryLayers     = 1;                           // Pure EA layers per signal (1 = fast clean M1 scalper)
 input double                  InpPureEaLotPerLayer     = 0.10;                        // Pure EA fixed lot per layer (HF M1 Every-Tick Winner: 1x0.10)
@@ -126,9 +126,6 @@ input double                  InpQualityMinScoreNormal = 62.0;                  
 input bool                    InpEnableM1FastScan      = false;                       // M1 timeframe already runs on closed M1 bars
 input double                  InpQualityMinM1Fast      = 72.0;                        // Min Quality Score (0-100) for M1 fast scan
 input double                  InpQualityMinM1FastNorm  = 75.0;                        // Min Quality Score (0-100) for M1 fast scan (NORMAL)
-input bool                    InpEnableTpFastReentry   = true;                        // Fast re-entry after TP_HIT
-input int                     InpTpFastReentryGapSec   = 0;                           // Cooldown seconds after TP_HIT
-input double                  InpTpFastReentryMinQual  = 56.0;                        // Min Quality Score to bypass gap after TP_HIT
 input double                  InpMaxEmaChaseAtr        = 1.60;                        // Anti-Chasing: max close distance from EMA (ATR)
 input double                  InpMaxBarRangeAtr        = 2.60;                        // Anti-Climax: max signal bar range (ATR)
 input double                  InpMaxSpreadToSlRatio    = 0.25;                        // Max spread / SL ratio (0.25 = 25%)

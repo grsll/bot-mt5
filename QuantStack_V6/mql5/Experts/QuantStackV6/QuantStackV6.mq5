@@ -52,6 +52,7 @@ string              g_lastCloseDir     = "";
 QS6DecisionDiag     g_lastDiag;
 datetime            g_lastBarDecisionUtc = 0;
 QS6RuntimeConfig    g_rtCfg;
+string              g_lastPureEaDiagNote = "";
 string              g_lastAlertCode = "";
 long                g_lastAlertDay  = -1;
 ulong               g_closedDealRing[128];
@@ -93,9 +94,10 @@ string BuildActiveStrategiesCsv(const QS6RuntimeConfig &cfg)
 }
 
 // Uniform Cross-System Symbol Lock:
-// 1. Opposite direction is strictly BLOCKED while ANY open position exists on sym.
+// 1. Opposite direction is strictly BLOCKED while ANY open position or pending limit/stop exists on sym.
 // 2. Same direction is ALLOWED ONLY if ALL open positions on sym are already BE+ protected (broker SL at/past entry).
-bool CheckSymbolBeDirectionLock(const string sym, const ENUM_ORDER_TYPE reqType, string &reasonOut)
+// 3. Optional blockAnyPending=true prevents Pure EA from racing unfilled TG pending orders of ANY direction.
+bool CheckSymbolBeDirectionLock(const string sym, const ENUM_ORDER_TYPE reqType, string &reasonOut, const bool blockAnyPending = false)
 {
    reasonOut = "OK";
    int total = PositionsTotal();
@@ -120,6 +122,32 @@ bool CheckSymbolBeDirectionLock(const string sym, const ENUM_ORDER_TYPE reqType,
       if(!slProt)
       {
          reasonOut = "LOCK_UNPROTECTED_ACTIVE";
+         return false;
+      }
+   }
+
+   int otTotal = OrdersTotal();
+   for(int i = 0; i < otTotal; i++)
+   {
+      ulong otkt = OrderGetTicket(i);
+      if(otkt == 0 || !OrderSelect(otkt)) continue;
+      if(OrderGetString(ORDER_SYMBOL) != sym) continue;
+
+      ENUM_ORDER_TYPE ot = (ENUM_ORDER_TYPE)OrderGetInteger(ORDER_TYPE);
+      if(ot != ORDER_TYPE_BUY_LIMIT && ot != ORDER_TYPE_BUY_STOP &&
+         ot != ORDER_TYPE_SELL_LIMIT && ot != ORDER_TYPE_SELL_STOP)
+         continue;
+
+      bool ordIsBuy = (ot == ORDER_TYPE_BUY_LIMIT || ot == ORDER_TYPE_BUY_STOP);
+      bool sameDir  = (reqType == ORDER_TYPE_BUY) ? ordIsBuy : !ordIsBuy;
+      if(!sameDir)
+      {
+         reasonOut = "LOCK_OPPOSITE_PENDING_ORDER";
+         return false;
+      }
+      if(blockAnyPending)
+      {
+         reasonOut = "LOCK_PENDING_ORDER_ACTIVE";
          return false;
       }
    }
@@ -153,7 +181,9 @@ void RefreshLiveDecisionDiag(const datetime utcNow, const ENUM_QS6_SESSION sess,
    g_lastDiag.dailyGate   = StringFormat("PASS: Dual System (Today %+.2f | TG 2x%.2f | EA %dL x %.2f)", pace.totalPLToday, gearLot, MathMax(1, InpPureEaEntryLayers), eaLot);
    g_lastDiag.sessionGate = StringFormat("TG Copier: %s | Pure EA (XAU): %s", tgTxt, eaTxt);
    g_lastDiag.regimeGate  = g_md.IsUsdNewsShieldActive(utcNow) ? "BLOCK: News Shield USD aktif" : "PASS: News & Spread normal";
-   g_lastDiag.setupGate   = StringFormat("STANDBY: Prioritas G1 > Pure EA > G2 (BE+ Lock) · Playbook: %s", BuildActiveStrategiesCsv(g_rtCfg));
+   g_lastDiag.setupGate   = (StringLen(g_lastPureEaDiagNote) > 0)
+      ? g_lastPureEaDiagNote
+      : StringFormat("STANDBY: Prioritas G1 > Pure EA > G2 (BE+ Lock) | Playbook: %s", BuildActiveStrategiesCsv(g_rtCfg));
    g_lastDiag.riskGate    = (g_openMetaCount > 0)
       ? StringFormat("ACTIVE: %d posisi terbuka (Lock BE+ & Searah aktif)", g_openMetaCount)
       : StringFormat("PASS: 0 posisi | TG %.2f | PureEA %.2f", gearLot, eaLot);
@@ -211,7 +241,7 @@ void RefreshLiveDecisionDiag(const datetime utcNow, const ENUM_QS6_SESSION sess,
    g_lastDiag.headline = (g_openMetaCount > 0)
       ? StringFormat("Posisi Aktif (%d layer) | TG:%s | PureEA:%s", g_openMetaCount, tgTxt, eaTxt)
       : (g_rtCfg.pauseEa
-         ? "Bot Dijeda (PAUSED) — Entry Baru Dihentikan"
+         ? "Bot Dijeda (PAUSED) - Entry Baru Dihentikan"
          : StringFormat("Dual System Siap | TG Copier:%s (%.2f) | Pure EA XAU:%s (%.2f)", tgTxt, gearLot, eaTxt, eaLot));
    g_lastDiag.detail   = "Urutan Prioritas: Grup 1 > Pure EA (XAUUSD Rule-Only) > Grup 2. Entry baru hanya diizinkan saat kosong atau posisi aktif sudah BE+ & searah.";
 }
@@ -346,7 +376,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
       string fullRsn = StringFormat("Pending Limit Terpicu (TG_SIGNAL_COPIER) | Mode %s | Layer %d (SL %.1fp, TP %.1fp)",
                                     gearStr, lyrIdx, slPips, tpPips);
 
-      int totalLyrs = MathMax(lyrIdx, MathMax(1, MathMin(2, InpEntryLayers)));
+      int totalLyrs = MathMax(lyrIdx, MathMax(1, InpEntryLayers));
       g_pm.RegisterNew(posId, utcNowIn, fillPx, slDist, riskMoney, "TG_SIGNAL_COPIER", g_openMeta, g_openMetaCount,
                        grpId, lyrIdx, gearStr, "TG_LIMIT_" + dirStr, fullRsn, 0.0);
       g_rm.OnExecutedEntry(1, utcNowIn);
@@ -456,7 +486,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
    if(allowAutoBe && groupId > 0 && netPl > 0.0 &&
       (dealReason == DEAL_REASON_TP || outcome == "TP_HIT" || netPl >= 0.5 * initRisk))
    {
-      g_pm.ProtectGroupToBreakeven(groupId, g_openMeta, g_openMetaCount);
+      g_pm.ProtectGroupToBreakeven(groupId, g_openMeta, g_openMetaCount, layerIdx);
    }
 
    // Auto-cancel remaining pending zone limit orders when Layer 1 hits TP1 or SL
@@ -802,7 +832,7 @@ void ProcessExternalTelegramSignal()
    if(g_md.GetActiveUsdNewsInfo(utcNow, tgNewsEv, tgNewsEvUtc, tgNewsResUtc, tgNewsRemMin))
    {
       g_ev.LogRiskAlert(utcNow, sym, "TG_SIG_NEWS_BLOCKED",
-                        StringFormat("Sinyal %s %s dari %s DITOLAK: News %s (rilis %s, proteksi -%dm/+%dm). Jalan lagi %s (±%dm lagi).",
+                        StringFormat("Sinyal %s %s dari %s DITOLAK: News %s (rilis %s, proteksi -%dm/+%dm). Jalan lagi %s (~%dm lagi).",
                                      ext.direction, ext.action, ext.source, tgNewsEv, g_md.FormatWibHHMM(tgNewsEvUtc),
                                      InpNewsBeforeMin, InpNewsAfterMin, g_md.FormatWibHHMM(tgNewsResUtc), tgNewsRemMin),
                         pace.totalPLToday, AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY));
@@ -817,7 +847,9 @@ void ProcessExternalTelegramSignal()
    {
       string lockDetail = (lockReason == "LOCK_OPPOSITE_DIR_OPEN")
                           ? "arah berlawanan dengan posisi aktif (anti beda arah)"
-                          : "masih ada posisi aktif yang belum BE+ (tunggu SL+ dulu)";
+                          : ((lockReason == "LOCK_OPPOSITE_PENDING_ORDER")
+                             ? "arah berlawanan dengan pending limit TG aktif"
+                             : "masih ada posisi aktif yang belum BE+ (tunggu SL+ dulu)");
       g_ev.LogRiskAlert(utcNow, sym, "TG_SIG_" + lockReason,
                         StringFormat("Sinyal %s %s dari %s DITOLAK: %s.",
                                      ext.direction, ext.action, ext.source, lockDetail),
@@ -1155,7 +1187,7 @@ void OnTimer()
       {
          QS6DailyPaceState psN = g_rm.GetDailyPaceState();
          g_ev.LogRiskAlert(utcNow, g_md.SymbolName(), "NEWS_SHIELD_CANCEL_PENDING",
-                           StringFormat("News %s (rilis %s): %d pending limit otomatis dibatalkan. Bot jalan lagi %s (±%dm lagi).",
+                           StringFormat("News %s (rilis %s): %d pending limit otomatis dibatalkan. Bot jalan lagi %s (~%dm lagi).",
                                         tmrNewsEv, g_md.FormatWibHHMM(tmrNewsEvUtc), newsCancelled,
                                         g_md.FormatWibHHMM(tmrNewsResUtc), tmrNewsRemMin),
                            psN.totalPLToday, AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY));
@@ -1225,47 +1257,94 @@ void OnTick()
 void EvaluateAndExecutePureEa(const datetime barCloseUtc, const QS6FeatureVector &fv, const ENUM_QS6_REGIME reg)
 {
    string sym = g_md.SymbolName();
-   if(!IsXauSymbol(sym)) return;
-   if(g_rtCfg.pauseEa || !g_rtCfg.enablePureEa || !HasAnyPureEaPlaybookEnabled(g_rtCfg)) return;
-   if(g_ext.HasPendingCommand()) return; // Priority 1: yield immediately to Group 1 Telegram signal
+   if(!IsXauSymbol(sym))
+   {
+      g_lastPureEaDiagNote = "STANDBY: Pure EA hanya aktif di pair XAUUSD";
+      return;
+   }
+   if(g_rtCfg.pauseEa || !g_rtCfg.enablePureEa || !HasAnyPureEaPlaybookEnabled(g_rtCfg))
+   {
+      g_lastPureEaDiagNote = g_rtCfg.pauseEa ? "PAUSED: Master bot dijeda" : "OFF: Pure EA atau playbook dinonaktifkan";
+      return;
+   }
+   if(g_ext.HasPendingCommand())
+   {
+      g_lastPureEaDiagNote = "YIELD: Menunggu eksekusi perintah TG Copier (Prioritas 1)";
+      return; // Priority 1: yield immediately to Group 1 Telegram signal
+   }
 
    datetime utcNow = g_md.NowUtc();
-   if(g_md.IsUsdNewsShieldActive(utcNow)) return;
+   if(g_md.IsUsdNewsShieldActive(utcNow))
+   {
+      g_lastPureEaDiagNote = "BLOCK: Pure EA ditahan USD News Shield";
+      return;
+   }
    double eaSpBase = (InpPureEaMaxSpreadPips > 0.0) ? InpPureEaMaxSpreadPips : InpMaxSpreadPips;
    double spLimit  = MathMax(eaSpBase, fv.rollingMedSpread * InpMaxSpreadMedianMult);
-   if(fv.spreadPips > spLimit) return;
+   if(fv.spreadPips > spLimit)
+   {
+      g_lastPureEaDiagNote = StringFormat("BLOCK: Spread Pure EA %.1fp > batas %.1fp", fv.spreadPips, spLimit);
+      return;
+   }
 
    if(reg == REGIME_CHAOTIC_EVENT || (InpPureEaBlockHighVol && reg == REGIME_TREND_HIGH_VOL))
+   {
+      g_lastPureEaDiagNote = "WAIT: Regime " + g_dm.RegimeName(reg) + " ditahan filter Pure EA";
       return;
+   }
    if((!InpAllowAsiaSession && fv.sessionId == SESS_ASIA) ||
       (InpPureEaBlockNyLate && fv.sessionId == SESS_NY_LATE) ||
       fv.sessionId == SESS_ROLLOVER_DEAD ||
       fv.sessionId == SESS_FRIDAY_CUTOFF ||
       fv.sessionId == SESS_WEEKEND)
+   {
+      g_lastPureEaDiagNote = "WAIT: Sesi " + g_dm.SessionName(fv.sessionId) + " ditahan filter Pure EA";
       return;
+   }
 
    if(g_lastPureEaEntryUtc > 0 && (barCloseUtc - g_lastPureEaEntryUtc) < InpMinSignalGapMinutes * 60)
+   {
+      int remSec = (int)(InpMinSignalGapMinutes * 60 - (barCloseUtc - g_lastPureEaEntryUtc));
+      g_lastPureEaDiagNote = StringFormat("WAIT: Cooldown Pure EA (%ds lagi)", MathMax(1, remSec));
       return;
+   }
 
    QS6DailyPaceState pace = g_rm.GetDailyPaceState();
-   if(pace.lossLimitReachedToday || g_rm.IsGlobalHalted()) return;
+   if(pace.lossLimitReachedToday || g_rm.IsGlobalHalted())
+   {
+      g_lastPureEaDiagNote = "BLOCK: Daily Loss / Global HWM Halt aktif";
+      return;
+   }
 
    g_se.SetSlTpOverrides(g_rtCfg.minSlPips, g_rtCfg.maxSlPips, g_rtCfg.tp2R);
    QS6SignalCandidate cands[];
    int candCnt = g_se.EvaluateCandidates(g_md, fv, reg, cands, pace.paceMode, g_rtCfg, false);
-   if(candCnt <= 0) return;
+   if(candCnt <= 0)
+   {
+      MqlDateTime mdtUtc;
+      TimeToStruct(barCloseUtc, mdtUtc);
+      bool blockedHour = ((InpPureEaBlockUtcHourMask & (1 << mdtUtc.hour)) != 0);
+      g_lastPureEaDiagNote = blockedHour
+         ? StringFormat("WAIT: Jam UTC %02d diblokir filter HF M1", mdtUtc.hour)
+         : StringFormat("SCAN: Belum ada setup Pure EA di bar %s (%s)", EnumToString(InpSignalTimeframe), g_dm.RegimeName(reg));
+      return;
+   }
 
    QS6SignalCandidate sig;
    int agreeCnt = 0;
    if(!g_sa.Resolve(cands, candCnt, sig, agreeCnt) || !sig.valid)
+   {
+      g_lastPureEaDiagNote = "SCAN: Kandidat sinyal konflik / belum tervalidasi";
       return;
+   }
 
    // Uniform Cross-System BE+ & Same-Direction Lock (Group 1 > Pure EA > Group 2)
    string lockReason = "";
-   if(!CheckSymbolBeDirectionLock(sym, sig.orderType, lockReason))
+   if(!CheckSymbolBeDirectionLock(sym, sig.orderType, lockReason, true))
    {
       g_tj.LogSignalAndDecision(sig, "BLOCKED_" + lockReason, 0.0, 0.0, "PURE_EA", 0, sig.reasonDetail);
       g_lastStatus = "PURE_EA_" + lockReason;
+      g_lastPureEaDiagNote = StringFormat("WAIT: Pure EA %s %s ditahan (%s)", sig.direction, sig.playbook, lockReason);
       return;
    }
 
@@ -1274,6 +1353,7 @@ void EvaluateAndExecutePureEa(const datetime barCloseUtc, const QS6FeatureVector
    {
       g_tj.LogSignalAndDecision(sig, "VETO:" + qResp.errorReason, 0.0, 0.0, "PURE_EA", 0, sig.reasonDetail);
       g_lastQualScore = qResp.calibratedProb;
+      g_lastPureEaDiagNote = StringFormat("VETO: %s %s (%s | Q=%.0f)", sig.direction, sig.playbook, qResp.errorReason, qResp.calibratedProb);
       return;
    }
    g_lastQualScore = qResp.calibratedProb;
@@ -1287,6 +1367,7 @@ void EvaluateAndExecutePureEa(const datetime barCloseUtc, const QS6FeatureVector
                            lotL1, lotL2, riskL1, riskL2, layers, riskReason, reqEaLayers, eaLotOverride))
    {
       g_tj.LogSignalAndDecision(sig, "RISK_" + riskReason, 0.0, 0.0, "PURE_EA", 0, sig.reasonDetail);
+      g_lastPureEaDiagNote = StringFormat("RISK: %s %s (%s)", sig.direction, sig.playbook, riskReason);
       return;
    }
 
@@ -1346,6 +1427,7 @@ void EvaluateAndExecutePureEa(const datetime barCloseUtc, const QS6FeatureVector
    {
       g_rm.OnExecutedEntry(executedCount, barCloseUtc);
       g_lastStatus = StringFormat("PURE_EA_%s(%dL)", sig.direction, executedCount);
+      g_lastPureEaDiagNote = StringFormat("EXECUTED: %s %s (%dL x %.2f | Q=%.0f)", sig.direction, sig.playbook, executedCount, lotL1, qResp.calibratedProb);
       g_lastBarDecisionUtc = utcNow;
       g_lastDiag.state     = "ACTIVE_ENTRY";
       g_lastDiag.gateCode  = "PURE_EA_" + sig.direction + "_" + sig.reason;

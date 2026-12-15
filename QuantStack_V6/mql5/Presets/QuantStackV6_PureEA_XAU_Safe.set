@@ -58,4 +58,3 @@ InpPureEaSlopeTol=0.05
 InpLabTrendAdxMin=17.5
 InpQualityMinScoreTurbo=60.0
 InpEnableM1FastScan=false
-InpEnableTpFastReentry=false
