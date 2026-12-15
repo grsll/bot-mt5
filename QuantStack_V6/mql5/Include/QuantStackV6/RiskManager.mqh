@@ -792,6 +792,11 @@ public:
       { reasonOut = "CALC_PROFIT_FAILED"; return false; }
 
       double absLoss1 = MathAbs(loss1);
+      string symUp = m_symbol;
+      StringToUpper(symUp);
+      bool isCrypto = (StringFind(symUp, "BTC") >= 0 || StringFind(symUp, "ETH") >= 0);
+      if(!isCrypto && slDist > 0.0 && absLoss1 < slDist * 10.0)
+         absLoss1 = slDist * ((csMult >= 10.0) ? csMult : 100.0);
       double minVol   = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MIN);
       double maxVol   = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_MAX);
       double stepVol  = SymbolInfoDouble(m_symbol, SYMBOL_VOLUME_STEP);

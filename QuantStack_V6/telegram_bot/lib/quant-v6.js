@@ -1587,14 +1587,23 @@ class QuantV6Monitor {
       const meta = openStateByTicket.get(tkt);
       const sig = sigByTicket.get(tkt);
       const cmt = String(p.comment || "");
-      const layerIndex = toNum(p.layerIndex ?? meta?.layerIndex, cmt.includes("QS6_L2_") ? 2 : 1);
+      const cmtLayerMatch = cmt.match(/QS6_(?:TG)?L(\d+)/i);
+      const parsedCmtLayer = cmtLayerMatch ? Number(cmtLayerMatch[1]) : 1;
+      const layerIndex = toNum(p.layerIndex ?? meta?.layerIndex, parsedCmtLayer);
       const gearMode = p.gearMode || meta?.gearMode || sig?.gearMode || bot.paceMode || "COPIER";
       const playbook = p.playbook || meta?.playbook || sig?.playbook || "TG_SIGNAL_COPIER";
       const strategy = mapPlaybookToStrategy(playbook, cmt);
       const mlProb = toNum(p.mlProb ?? meta?.mlProb ?? sig?.mlProb, 0);
       const mlThreshold = toNum(p.mlThreshold ?? meta?.mlThreshold ?? sig?.mlThreshold, 0.35);
       const entryTrigger = p.entryTrigger || meta?.entryTrigger || sig?.triggerCode || cmt;
-      const layerRole = layerIndex === 2 ? "L2 · Runner TP2" : "L1 · Quick TP1";
+      const layerRole =
+        layerIndex >= 4
+          ? "L4 · Zone Akhir"
+          : layerIndex === 3
+            ? "L3 · Zone Tengah"
+            : layerIndex === 2
+              ? "L2 · Zone Awal"
+              : "L1 · Quick TP1";
       const fallbackReason = `${humanizeTriggerCode(entryTrigger, strategy, p.direction)} · ${layerRole}`;
       const entryReason = p.entryReason || meta?.entryReason || sig?.reasonDetail || fallbackReason;
       return {
