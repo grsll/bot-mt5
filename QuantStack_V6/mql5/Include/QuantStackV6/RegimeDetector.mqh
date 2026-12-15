@@ -23,9 +23,9 @@ public:
 
       double adxH1   = fv.vals[3] * 50.0;
       double h1Dist  = MathAbs(fv.vals[0]);
-      bool slopeOk   = InpEnableActiveMode ? true : fv.h1SlopeConsistent;
+      bool slopeOk   = fv.h1SlopeConsistent;
       if(adxH1 >= InpRegimeAdxMin && h1Dist >= InpRegimeH1DistMin && slopeOk)
-         return (atrRatio > 1.35) ? REGIME_TREND_HIGH_VOL : REGIME_TREND_NORMAL;
+         return (atrRatio > InpHighVolAtrRatio) ? REGIME_TREND_HIGH_VOL : REGIME_TREND_NORMAL;
 
       return REGIME_RANGE_LOW_VOL;
    }

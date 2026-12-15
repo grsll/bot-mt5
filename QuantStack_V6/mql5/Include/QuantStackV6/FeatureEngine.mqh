@@ -13,7 +13,9 @@ class CFeatureEngine
 {
 private:
    string m_symbol;
-   int m_hM5Atr,  m_hM5Ema20,  m_hM5Ema50;
+   int m_hD1Atr;
+   int m_hM1Atr,  m_hM1Ema9,  m_hM1Ema21,  m_hM1Ema50, m_hM1Rsi, m_hM1BB;
+   int m_hM5Atr,  m_hM5Ema9,  m_hM5Ema20,  m_hM5Ema50, m_hM5Rsi;
    int m_hM15Atr, m_hM15Ema20, m_hM15Ema50, m_hM15Rsi, m_hM15BB;
    int m_hH1Atr,  m_hH1Ema50,  m_hH1Ema200, m_hH1Adx;
    int m_hH4Atr,  m_hH4Ema50,  m_hH4Ema200;
@@ -48,9 +50,19 @@ public:
    bool Init(const string sym)
    {
       m_symbol    = sym;
+      m_hD1Atr    = iATR(sym, PERIOD_D1, 14);
+      m_hM1Atr    = iATR(sym, PERIOD_M1, 14);
+      m_hM1Ema9   = iMA(sym, PERIOD_M1, 9, 0, MODE_EMA, PRICE_CLOSE);
+      m_hM1Ema21  = iMA(sym, PERIOD_M1, 21, 0, MODE_EMA, PRICE_CLOSE);
+      m_hM1Ema50  = iMA(sym, PERIOD_M1, 50, 0, MODE_EMA, PRICE_CLOSE);
+      m_hM1Rsi    = iRSI(sym, PERIOD_M1, 14, PRICE_CLOSE);
+      m_hM1BB     = iBands(sym, PERIOD_M1, 20, 0, 2.0, PRICE_CLOSE);
+
       m_hM5Atr    = iATR(sym, PERIOD_M5, 14);
+      m_hM5Ema9   = iMA(sym, PERIOD_M5, 9, 0, MODE_EMA, PRICE_CLOSE);
       m_hM5Ema20  = iMA(sym, PERIOD_M5, 20, 0, MODE_EMA, PRICE_CLOSE);
       m_hM5Ema50  = iMA(sym, PERIOD_M5, 50, 0, MODE_EMA, PRICE_CLOSE);
+      m_hM5Rsi    = iRSI(sym, PERIOD_M5, 14, PRICE_CLOSE);
 
       m_hM15Atr   = iATR(sym, PERIOD_M15, 14);
       m_hM15Ema20 = iMA(sym, PERIOD_M15, 20, 0, MODE_EMA, PRICE_CLOSE);
@@ -67,7 +79,11 @@ public:
       m_hH4Ema50  = iMA(sym, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
       m_hH4Ema200 = iMA(sym, PERIOD_H4, 200, 0, MODE_EMA, PRICE_CLOSE);
 
-      return (m_hM5Atr != INVALID_HANDLE && m_hM5Ema20 != INVALID_HANDLE && m_hM5Ema50 != INVALID_HANDLE &&
+      return (m_hD1Atr != INVALID_HANDLE &&
+              m_hM1Atr != INVALID_HANDLE && m_hM1Ema9 != INVALID_HANDLE && m_hM1Ema21 != INVALID_HANDLE &&
+              m_hM1Ema50 != INVALID_HANDLE && m_hM1Rsi != INVALID_HANDLE && m_hM1BB != INVALID_HANDLE &&
+              m_hM5Atr != INVALID_HANDLE && m_hM5Ema9 != INVALID_HANDLE && m_hM5Ema20 != INVALID_HANDLE &&
+              m_hM5Ema50 != INVALID_HANDLE && m_hM5Rsi != INVALID_HANDLE &&
               m_hM15Atr != INVALID_HANDLE && m_hM15Ema20 != INVALID_HANDLE &&
               m_hM15Ema50 != INVALID_HANDLE && m_hM15Rsi != INVALID_HANDLE &&
               m_hM15BB != INVALID_HANDLE && m_hH1Atr != INVALID_HANDLE &&
@@ -78,7 +94,11 @@ public:
 
    void Release()
    {
-      IndicatorRelease(m_hM5Atr);  IndicatorRelease(m_hM5Ema20);  IndicatorRelease(m_hM5Ema50);
+      IndicatorRelease(m_hD1Atr);
+      IndicatorRelease(m_hM1Atr);  IndicatorRelease(m_hM1Ema9);  IndicatorRelease(m_hM1Ema21);
+      IndicatorRelease(m_hM1Ema50);IndicatorRelease(m_hM1Rsi);   IndicatorRelease(m_hM1BB);
+      IndicatorRelease(m_hM5Atr);  IndicatorRelease(m_hM5Ema9);  IndicatorRelease(m_hM5Ema20);
+      IndicatorRelease(m_hM5Ema50);IndicatorRelease(m_hM5Rsi);
       IndicatorRelease(m_hM15Atr); IndicatorRelease(m_hM15Ema20);
       IndicatorRelease(m_hM15Ema50);IndicatorRelease(m_hM15Rsi);
       IndicatorRelease(m_hM15BB);   IndicatorRelease(m_hH1Atr);
@@ -87,7 +107,8 @@ public:
       IndicatorRelease(m_hH4Ema50); IndicatorRelease(m_hH4Ema200);
    }
 
-   bool ComputeOnClosedBar(CMarketDataEngine &md, const datetime barOpenUtc, const datetime barCloseUtc, QS6FeatureVector &out)
+   bool ComputeOnClosedBar(CMarketDataEngine &md, const datetime barOpenUtc, const datetime barCloseUtc, QS6FeatureVector &out,
+                           const bool fastScanM1 = false)
    {
       ZeroMemory(out);
       out.valid       = false;
@@ -139,6 +160,16 @@ public:
       double atrH1 = MathMax(0.10, h1Atr[0]);
       double atrH4 = MathMax(0.10, h4Atr[0]);
       double c0    = m15[0].close;
+      if(fastScanM1 || InpSignalTimeframe == PERIOD_M1)
+      {
+         double m1c = iClose(m_symbol, PERIOD_M1, 1);
+         if(m1c > 0.0) c0 = m1c;
+      }
+      else if(InpSignalTimeframe == PERIOD_M5)
+      {
+         double m5c = iClose(m_symbol, PERIOD_M5, 1);
+         if(m5c > 0.0) c0 = m5c;
+      }
 
       out.closePrice       = c0;
       out.m15AtrPrice      = atr15;
@@ -147,13 +178,33 @@ public:
       out.rollingMedSpread = md.RollingMedianSpreadPips();
       out.ema20M15         = m15Ema20[0];
       out.ema50M15         = m15Ema50[0];
-      double m5AtrBuf[], m5Ema20Buf[], m5Ema50Buf[];
-      ArraySetAsSeries(m5AtrBuf, true); ArraySetAsSeries(m5Ema20Buf, true); ArraySetAsSeries(m5Ema50Buf, true);
-      double m5AtrPx = (CopyBuffer(m_hM5Atr, 0, 1, 2, m5AtrBuf) >= 1 && m5AtrBuf[0] > 0.05) ? m5AtrBuf[0] : (0.55 * atr15);
+      double m5AtrBuf[], m5Ema9Buf[], m5Ema20Buf[], m5Ema50Buf[], m5RsiBuf[];
+      ArraySetAsSeries(m5AtrBuf, true); ArraySetAsSeries(m5Ema9Buf, true);
+      ArraySetAsSeries(m5Ema20Buf, true); ArraySetAsSeries(m5Ema50Buf, true); ArraySetAsSeries(m5RsiBuf, true);
+      int m5Shift = fastScanM1 ? 0 : 1;
+      double m5AtrPx = (CopyBuffer(m_hM5Atr, 0, m5Shift, 2, m5AtrBuf) >= 1 && m5AtrBuf[0] > 0.05) ? m5AtrBuf[0] : (0.55 * atr15);
       out.m5AtrPrice       = m5AtrPx;
       out.m5AtrPips        = m5AtrPx / pip;
-      out.ema20M5          = (CopyBuffer(m_hM5Ema20, 0, 1, 2, m5Ema20Buf) >= 1 && m5Ema20Buf[0] > 0.0) ? m5Ema20Buf[0] : m15Ema20[0];
-      out.ema50M5          = (CopyBuffer(m_hM5Ema50, 0, 1, 2, m5Ema50Buf) >= 1 && m5Ema50Buf[0] > 0.0) ? m5Ema50Buf[0] : m15Ema50[0];
+      out.ema9M5           = (CopyBuffer(m_hM5Ema9, 0, m5Shift, 2, m5Ema9Buf) >= 1 && m5Ema9Buf[0] > 0.0) ? m5Ema9Buf[0] : m15Ema20[0];
+      out.ema20M5          = (CopyBuffer(m_hM5Ema20, 0, m5Shift, 2, m5Ema20Buf) >= 1 && m5Ema20Buf[0] > 0.0) ? m5Ema20Buf[0] : m15Ema20[0];
+      out.ema50M5          = (CopyBuffer(m_hM5Ema50, 0, m5Shift, 2, m5Ema50Buf) >= 1 && m5Ema50Buf[0] > 0.0) ? m5Ema50Buf[0] : m15Ema50[0];
+      out.rsi14M5          = (CopyBuffer(m_hM5Rsi, 0, m5Shift, 2, m5RsiBuf) >= 1) ? m5RsiBuf[0] : m15Rsi[0];
+
+      double m1AtrBuf[], m1Ema9Buf[], m1Ema21Buf[], m1Ema50Buf[], m1RsiBuf[], m1BbMid[], m1BbUp[], m1BbLo[];
+      ArraySetAsSeries(m1AtrBuf, true); ArraySetAsSeries(m1Ema9Buf, true); ArraySetAsSeries(m1Ema21Buf, true);
+      ArraySetAsSeries(m1Ema50Buf, true); ArraySetAsSeries(m1RsiBuf, true);
+      ArraySetAsSeries(m1BbMid, true); ArraySetAsSeries(m1BbUp, true); ArraySetAsSeries(m1BbLo, true);
+      double m1AtrPx = (CopyBuffer(m_hM1Atr, 0, 1, 2, m1AtrBuf) >= 1 && m1AtrBuf[0] > 0.02) ? m1AtrBuf[0] : (0.30 * m5AtrPx);
+      out.m1AtrPrice       = m1AtrPx;
+      out.m1AtrPips        = m1AtrPx / pip;
+      out.ema9M1           = (CopyBuffer(m_hM1Ema9, 0, 1, 2, m1Ema9Buf) >= 1 && m1Ema9Buf[0] > 0.0) ? m1Ema9Buf[0] : c0;
+      out.ema21M1          = (CopyBuffer(m_hM1Ema21, 0, 1, 2, m1Ema21Buf) >= 1 && m1Ema21Buf[0] > 0.0) ? m1Ema21Buf[0] : out.ema9M1;
+      out.ema50M1          = (CopyBuffer(m_hM1Ema50, 0, 1, 2, m1Ema50Buf) >= 1 && m1Ema50Buf[0] > 0.0) ? m1Ema50Buf[0] : out.ema21M1;
+      out.rsi14M1          = (CopyBuffer(m_hM1Rsi, 0, 1, 2, m1RsiBuf) >= 1) ? m1RsiBuf[0] : out.rsi14M5;
+      out.bbMidM1          = (CopyBuffer(m_hM1BB, 0, 1, 2, m1BbMid) >= 1 && m1BbMid[0] > 0.0) ? m1BbMid[0] : out.ema21M1;
+      out.bbUpM1           = (CopyBuffer(m_hM1BB, 1, 1, 2, m1BbUp) >= 1 && m1BbUp[0] > 0.0) ? m1BbUp[0] : (out.bbMidM1 + 2.0 * m1AtrPx);
+      out.bbLoM1           = (CopyBuffer(m_hM1BB, 2, 1, 2, m1BbLo) >= 1 && m1BbLo[0] > 0.0) ? m1BbLo[0] : (out.bbMidM1 - 2.0 * m1AtrPx);
+
       out.rsi14M15         = m15Rsi[0];
       out.bbUpper          = bbUp[0];
       out.bbLower          = bbLo[0];
@@ -207,17 +258,12 @@ public:
       out.asiaLow   = out.asiaValid ? asiaL : c0;
       if(foundPrevDay && prevDayH > prevDayL) { pdh = prevDayH; pdl = prevDayL; }
 
-      // Daily ATR estimate from D1
+      // Daily ATR estimate from D1 (cached handle)
       double d1Atr[];
       ArraySetAsSeries(d1Atr, true);
-      int hD1 = iATR(m_symbol, PERIOD_D1, 14);
       out.dailyAtrEst = 25.0;
-      if(hD1 != INVALID_HANDLE)
-      {
-         if(CopyBuffer(hD1, 0, 1, 2, d1Atr) >= 1 && d1Atr[0] > 1.0)
-            out.dailyAtrEst = d1Atr[0];
-         IndicatorRelease(hD1);
-      }
+      if(m_hD1Atr != INVALID_HANDLE && CopyBuffer(m_hD1Atr, 0, 1, 2, d1Atr) >= 1 && d1Atr[0] > 1.0)
+         out.dailyAtrEst = d1Atr[0];
 
       // BB Width Percentile Rank (100-bar window ending at prev bar[2] for Squeeze trigger)
       double bbWPrev = (bbMid[1] > 0.0) ? ((bbUp[1] - bbLo[1]) / bbMid[1]) : 0.0;
