@@ -1,0 +1,15 @@
+[Unit]
+Description=QUANT-STACK V6.1 Full Telegram Copier Monitor & Notification Bot
+After=network-online.target mt5-terminal.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/vps-hub
+ExecStart=/usr/bin/node /root/vps-hub/lib/telegram-monitor.js
+Restart=always
+RestartSec=3
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

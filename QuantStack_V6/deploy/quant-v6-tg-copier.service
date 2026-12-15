@@ -1,0 +1,15 @@
+[Unit]
+Description=QUANT-STACK V6.1 Telegram Channel Signal Copier (Telethon Userbot)
+After=network-online.target mt5-terminal.service quant-v6-telegram.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/quant_stack_v6
+ExecStart=/opt/quant_stack_v6/venv/bin/python3 /opt/quant_stack_v6/telegram_copier.py
+Restart=always
+RestartSec=5
+MemoryMax=160M
+
+[Install]
+WantedBy=multi-user.target

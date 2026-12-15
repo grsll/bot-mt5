@@ -4,6 +4,14 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .DS_Store
+.env
+.env.*
+!*.env.example
+*.session
+*.session-journal
+*.ex5
+*.log
+*.htm
 state/
 QuantStack_V6/catboost_info/
 QuantStack_V6/data/raw/qs6_xauusd_m1_raw.csv

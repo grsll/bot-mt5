@@ -1,0 +1,4276 @@
+{
+  "stage1": [
+    {
+      "name": "S1_M1_S20_EMA_PB",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-41.84",
+      "pf": "0.85",
+      "wr": "1312 (41.30%)",
+      "eq_dd": "42.17 (35.05%)",
+      "d": {
+        "active_days": 112,
+        "weekdays": 131,
+        "total_in_deals": 3177,
+        "avg_dur_min": 10.1,
+        "avg_day": -0.37,
+        "green_days": 41,
+        "red_days": 71,
+        "worst_day": -3.09,
+        "best_day": 2.12,
+        "entries_total": 3177.0,
+        "ent_per_act_day": 28.37,
+        "ent_per_cal_day": 24.25
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 1453,
+          "wr": 40.8,
+          "pf": 0.83,
+          "net": -2172.0
+        },
+        "SELL": {
+          "n": 1724,
+          "wr": 41.7,
+          "pf": 0.87,
+          "net": -2012.0
+        }
+      },
+      "by_pb": {
+        "QS6_S20_M1PB_BUY": {
+          "n": 1453,
+          "wr": 40.8,
+          "pf": 0.83,
+          "net": -2172.0
+        },
+        "QS6_S20_M1PB_SELL": {
+          "n": 1724,
+          "wr": 41.7,
+          "pf": 0.87,
+          "net": -2012.0
+        }
+      }
+    },
+    {
+      "name": "S1_M1_S21_MICRO_BRK",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-18.72",
+      "pf": "0.90",
+      "wr": "894 (43.13%)",
+      "eq_dd": "19.33 (16.07%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 2073,
+        "avg_dur_min": 11.3,
+        "avg_day": -0.14,
+        "green_days": 54,
+        "red_days": 76,
+        "worst_day": -1.49,
+        "best_day": 1.57,
+        "entries_total": 2073.0,
+        "ent_per_act_day": 15.95,
+        "ent_per_cal_day": 15.82
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 932,
+          "wr": 42.4,
+          "pf": 0.86,
+          "net": -1146.0
+        },
+        "SELL": {
+          "n": 1141,
+          "wr": 43.7,
+          "pf": 0.93,
+          "net": -726.0
+        }
+      },
+      "by_pb": {
+        "QS6_S21_M1BRK_BUY": {
+          "n": 932,
+          "wr": 42.4,
+          "pf": 0.86,
+          "net": -1146.0
+        },
+        "QS6_S21_M1BRK_SELL": {
+          "n": 1141,
+          "wr": 43.7,
+          "pf": 0.93,
+          "net": -726.0
+        }
+      }
+    },
+    {
+      "name": "S1_M1_S22_BB_REVERT",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-0.29",
+      "pf": "0.55",
+      "wr": "2 (33.33%)",
+      "eq_dd": "0.46 (0.38%)",
+      "d": {
+        "active_days": 6,
+        "weekdays": 131,
+        "total_in_deals": 6,
+        "avg_dur_min": 12.6,
+        "avg_day": -0.05,
+        "green_days": 2,
+        "red_days": 4,
+        "worst_day": -0.18,
+        "best_day": 0.24,
+        "entries_total": 6.0,
+        "ent_per_act_day": 1.0,
+        "ent_per_cal_day": 0.05
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 4,
+          "wr": 25.0,
+          "pf": 0.47,
+          "net": -27.0
+        },
+        "SELL": {
+          "n": 2,
+          "wr": 50.0,
+          "pf": 0.86,
+          "net": -2.0
+        }
+      },
+      "by_pb": {
+        "QS6_S22_M1BB_BUY": {
+          "n": 4,
+          "wr": 25.0,
+          "pf": 0.47,
+          "net": -27.0
+        },
+        "QS6_S22_M1BB_SELL": {
+          "n": 2,
+          "wr": 50.0,
+          "pf": 0.86,
+          "net": -2.0
+        }
+      }
+    },
+    {
+      "name": "S1_M1_S23_LIQ_SWEEP",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-15.61",
+      "pf": "0.88",
+      "wr": "638 (42.20%)",
+      "eq_dd": "17.37 (14.39%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1512,
+        "avg_dur_min": 8.3,
+        "avg_day": -0.12,
+        "green_days": 54,
+        "red_days": 75,
+        "worst_day": -1.49,
+        "best_day": 1.03,
+        "entries_total": 1512.0,
+        "ent_per_act_day": 11.63,
+        "ent_per_cal_day": 11.54
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 681,
+          "wr": 40.4,
+          "pf": 0.83,
+          "net": -979.0
+        },
+        "SELL": {
+          "n": 831,
+          "wr": 43.6,
+          "pf": 0.91,
+          "net": -582.0
+        }
+      },
+      "by_pb": {
+        "QS6_S23_M1SWP_BUY": {
+          "n": 681,
+          "wr": 40.4,
+          "pf": 0.83,
+          "net": -979.0
+        },
+        "QS6_S23_M1SWP_SELL": {
+          "n": 831,
+          "wr": 43.6,
+          "pf": 0.91,
+          "net": -582.0
+        }
+      }
+    },
+    {
+      "name": "S1_M1_S24_M5_FAST",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "4.18",
+      "pf": "1.06",
+      "wr": "369 (46.83%)",
+      "eq_dd": "4.34 (3.56%)",
+      "d": {
+        "active_days": 128,
+        "weekdays": 131,
+        "total_in_deals": 788,
+        "avg_dur_min": 15.8,
+        "avg_day": 0.03,
+        "green_days": 64,
+        "red_days": 64,
+        "worst_day": -1.09,
+        "best_day": 1.87,
+        "entries_total": 788.0,
+        "ent_per_act_day": 6.16,
+        "ent_per_cal_day": 6.02
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 338,
+          "wr": 42.9,
+          "pf": 0.9,
+          "net": -306.0
+        },
+        "SELL": {
+          "n": 450,
+          "wr": 49.8,
+          "pf": 1.19,
+          "net": 724.0
+        }
+      },
+      "by_pb": {
+        "QS6_S24_M5FS_BUY": {
+          "n": 338,
+          "wr": 42.9,
+          "pf": 0.9,
+          "net": -306.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 450,
+          "wr": 49.8,
+          "pf": 1.19,
+          "net": 724.0
+        }
+      }
+    },
+    {
+      "name": "S1_M5_S24_M5_FAST",
+      "period": "M5",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-3.01",
+      "pf": "0.94",
+      "wr": "212 (43.44%)",
+      "eq_dd": "6.68 (5.56%)",
+      "d": {
+        "active_days": 124,
+        "weekdays": 131,
+        "total_in_deals": 488,
+        "avg_dur_min": 19.1,
+        "avg_day": -0.02,
+        "green_days": 64,
+        "red_days": 60,
+        "worst_day": -1.08,
+        "best_day": 0.97,
+        "entries_total": 488.0,
+        "ent_per_act_day": 3.94,
+        "ent_per_cal_day": 3.73
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 203,
+          "wr": 41.4,
+          "pf": 0.87,
+          "net": -273.0
+        },
+        "SELL": {
+          "n": 285,
+          "wr": 44.9,
+          "pf": 0.99,
+          "net": -28.0
+        }
+      },
+      "by_pb": {
+        "QS6_S24_M5FS_BUY": {
+          "n": 203,
+          "wr": 41.4,
+          "pf": 0.87,
+          "net": -273.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 285,
+          "wr": 44.9,
+          "pf": 0.99,
+          "net": -28.0
+        }
+      }
+    },
+    {
+      "name": "S1_M5_B16_UNLOCKED",
+      "period": "M5",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "2.07",
+      "pf": "1.08",
+      "wr": "124 (46.79%)",
+      "eq_dd": "4.03 (3.30%)",
+      "d": {
+        "active_days": 82,
+        "weekdays": 131,
+        "total_in_deals": 265,
+        "avg_dur_min": 17.6,
+        "avg_day": 0.03,
+        "green_days": 45,
+        "red_days": 37,
+        "worst_day": -0.72,
+        "best_day": 0.88,
+        "entries_total": 265.0,
+        "ent_per_act_day": 3.23,
+        "ent_per_cal_day": 2.02
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 62,
+          "wr": 46.8,
+          "pf": 1.07,
+          "net": 43.0
+        },
+        "SELL": {
+          "n": 203,
+          "wr": 46.8,
+          "pf": 1.09,
+          "net": 164.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 15,
+          "wr": 40.0,
+          "pf": 0.83,
+          "net": -27.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 50,
+          "wr": 38.0,
+          "pf": 0.76,
+          "net": -130.0
+        },
+        "QS6_S12_SPB_BUY": {
+          "n": 21,
+          "wr": 61.9,
+          "pf": 2.05,
+          "net": 139.0
+        },
+        "QS6_S12_SPB_SELL": {
+          "n": 63,
+          "wr": 54.0,
+          "pf": 1.44,
+          "net": 227.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 18,
+          "wr": 44.4,
+          "pf": 0.97,
+          "net": -5.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 62,
+          "wr": 48.4,
+          "pf": 1.16,
+          "net": 90.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 8,
+          "wr": 25.0,
+          "pf": 0.41,
+          "net": -64.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 28,
+          "wr": 42.9,
+          "pf": 0.92,
+          "net": -23.0
+        }
+      }
+    }
+  ],
+  "stage2a": [
+    {
+      "name": "S2A_S24_Q58",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "0.83",
+      "pf": "1.01",
+      "wr": "410 (44.42%)",
+      "eq_dd": "5.46 (4.46%)",
+      "d": {
+        "active_days": 129,
+        "weekdays": 131,
+        "total_in_deals": 923,
+        "avg_dur_min": 17.4,
+        "avg_day": 0.01,
+        "green_days": 71,
+        "red_days": 58,
+        "worst_day": -1.12,
+        "best_day": 1.68,
+        "entries_total": 923.0,
+        "ent_per_act_day": 7.16,
+        "ent_per_cal_day": 7.05
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 395,
+          "wr": 41.0,
+          "pf": 0.88,
+          "net": -490.0
+        },
+        "SELL": {
+          "n": 528,
+          "wr": 47.0,
+          "pf": 1.11,
+          "net": 573.0
+        }
+      },
+      "by_pb": {
+        "QS6_S24_M5FS_BUY": {
+          "n": 395,
+          "wr": 41.0,
+          "pf": 0.88,
+          "net": -490.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 528,
+          "wr": 47.0,
+          "pf": 1.11,
+          "net": 573.0
+        }
+      }
+    },
+    {
+      "name": "S2A_S24_Q62_TP15",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "0.38",
+      "pf": "1.00",
+      "wr": "396 (40.24%)",
+      "eq_dd": "7.34 (5.95%)",
+      "d": {
+        "active_days": 129,
+        "weekdays": 131,
+        "total_in_deals": 984,
+        "avg_dur_min": 21.5,
+        "avg_day": 0.0,
+        "green_days": 63,
+        "red_days": 65,
+        "worst_day": -1.33,
+        "best_day": 1.29,
+        "entries_total": 984.0,
+        "ent_per_act_day": 7.63,
+        "ent_per_cal_day": 7.51
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 413,
+          "wr": 37.3,
+          "pf": 0.89,
+          "net": -540.0
+        },
+        "SELL": {
+          "n": 571,
+          "wr": 42.4,
+          "pf": 1.09,
+          "net": 578.0
+        }
+      },
+      "by_pb": {
+        "QS6_S24_M5FS_BUY": {
+          "n": 413,
+          "wr": 37.3,
+          "pf": 0.89,
+          "net": -540.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 571,
+          "wr": 42.4,
+          "pf": 1.09,
+          "net": 578.0
+        }
+      }
+    },
+    {
+      "name": "S2A_S24_Q55_SL22_TP09",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "1.97",
+      "pf": "1.02",
+      "wr": "628 (52.86%)",
+      "eq_dd": "6.90 (5.56%)",
+      "d": {
+        "active_days": 129,
+        "weekdays": 131,
+        "total_in_deals": 1188,
+        "avg_dur_min": 14.3,
+        "avg_day": 0.02,
+        "green_days": 68,
+        "red_days": 61,
+        "worst_day": -1.42,
+        "best_day": 1.12,
+        "entries_total": 1188.0,
+        "ent_per_act_day": 9.21,
+        "ent_per_cal_day": 9.07
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 514,
+          "wr": 48.8,
+          "pf": 0.87,
+          "net": -711.0
+        },
+        "SELL": {
+          "n": 674,
+          "wr": 55.9,
+          "pf": 1.15,
+          "net": 908.0
+        }
+      },
+      "by_pb": {
+        "QS6_S24_M5FS_BUY": {
+          "n": 514,
+          "wr": 48.8,
+          "pf": 0.87,
+          "net": -711.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 674,
+          "wr": 55.9,
+          "pf": 1.15,
+          "net": 908.0
+        }
+      }
+    },
+    {
+      "name": "S2A_S24_Q55_2LYR",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "2.17",
+      "pf": "1.01",
+      "wr": "813 (46.67%)",
+      "eq_dd": "12.03 (9.67%)",
+      "d": {
+        "active_days": 129,
+        "weekdays": 131,
+        "total_in_deals": 1742,
+        "avg_dur_min": 17.1,
+        "avg_day": 0.02,
+        "green_days": 69,
+        "red_days": 59,
+        "worst_day": -2.2,
+        "best_day": 2.41,
+        "entries_total": 871.0,
+        "ent_per_act_day": 6.75,
+        "ent_per_cal_day": 6.65
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 740,
+          "wr": 43.0,
+          "pf": 0.88,
+          "net": -952.0
+        },
+        "SELL": {
+          "n": 1002,
+          "wr": 49.4,
+          "pf": 1.13,
+          "net": 1169.0
+        }
+      },
+      "by_pb": {
+        "S24_M5FS_BUY": {
+          "n": 740,
+          "wr": 43.0,
+          "pf": 0.88,
+          "net": -952.0
+        },
+        "S24_M5FS_SELL": {
+          "n": 1002,
+          "wr": 49.4,
+          "pf": 1.13,
+          "net": 1169.0
+        }
+      }
+    },
+    {
+      "name": "S2A_B16_ON_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "3.80",
+      "pf": "1.06",
+      "wr": "305 (40.94%)",
+      "eq_dd": "3.55 (2.89%)",
+      "d": {
+        "active_days": 94,
+        "weekdays": 131,
+        "total_in_deals": 745,
+        "avg_dur_min": 9.2,
+        "avg_day": 0.04,
+        "green_days": 54,
+        "red_days": 40,
+        "worst_day": -1.2,
+        "best_day": 1.24,
+        "entries_total": 745.0,
+        "ent_per_act_day": 7.93,
+        "ent_per_cal_day": 5.69
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 192,
+          "wr": 41.7,
+          "pf": 1.11,
+          "net": 180.0
+        },
+        "SELL": {
+          "n": 553,
+          "wr": 40.7,
+          "pf": 1.04,
+          "net": 200.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 36,
+          "wr": 36.1,
+          "pf": 0.85,
+          "net": -48.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 113,
+          "wr": 42.5,
+          "pf": 1.15,
+          "net": 140.0
+        },
+        "QS6_S12_SPB_BUY": {
+          "n": 66,
+          "wr": 37.9,
+          "pf": 0.94,
+          "net": -36.0
+        },
+        "QS6_S12_SPB_SELL": {
+          "n": 219,
+          "wr": 38.4,
+          "pf": 0.89,
+          "net": -208.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 38,
+          "wr": 39.5,
+          "pf": 1.04,
+          "net": 14.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 87,
+          "wr": 41.4,
+          "pf": 1.09,
+          "net": 68.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 52,
+          "wr": 51.9,
+          "pf": 1.66,
+          "net": 250.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 134,
+          "wr": 42.5,
+          "pf": 1.17,
+          "net": 200.0
+        }
+      }
+    },
+    {
+      "name": "S2A_B16_S24_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "1.98",
+      "pf": "1.01",
+      "wr": "622 (41.89%)",
+      "eq_dd": "6.45 (5.20%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1485,
+        "avg_dur_min": 14.7,
+        "avg_day": 0.02,
+        "green_days": 67,
+        "red_days": 63,
+        "worst_day": -2.07,
+        "best_day": 1.58,
+        "entries_total": 1485.0,
+        "ent_per_act_day": 11.42,
+        "ent_per_cal_day": 11.34
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 550,
+          "wr": 40.5,
+          "pf": 0.97,
+          "net": -187.0
+        },
+        "SELL": {
+          "n": 935,
+          "wr": 42.7,
+          "pf": 1.04,
+          "net": 385.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 38,
+          "wr": 36.8,
+          "pf": 0.84,
+          "net": -54.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 118,
+          "wr": 44.9,
+          "pf": 1.22,
+          "net": 205.0
+        },
+        "QS6_S12_SPB_BUY": {
+          "n": 70,
+          "wr": 34.3,
+          "pf": 0.73,
+          "net": -192.0
+        },
+        "QS6_S12_SPB_SELL": {
+          "n": 218,
+          "wr": 40.8,
+          "pf": 0.92,
+          "net": -159.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 31,
+          "wr": 48.4,
+          "pf": 1.35,
+          "net": 85.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 81,
+          "wr": 48.1,
+          "pf": 1.37,
+          "net": 239.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 52,
+          "wr": 53.8,
+          "pf": 1.68,
+          "net": 261.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 126,
+          "wr": 42.1,
+          "pf": 1.1,
+          "net": 115.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 359,
+          "wr": 39.6,
+          "pf": 0.93,
+          "net": -287.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 392,
+          "wr": 42.1,
+          "pf": 1.0,
+          "net": -15.0
+        }
+      }
+    },
+    {
+      "name": "S2A_S20_21_23_24_Q68",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-35.81",
+      "pf": "0.91",
+      "wr": "1762 (41.19%)",
+      "eq_dd": "37.10 (30.73%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 4278,
+        "avg_dur_min": 12.1,
+        "avg_day": -0.28,
+        "green_days": 44,
+        "red_days": 86,
+        "worst_day": -2.83,
+        "best_day": 2.68,
+        "entries_total": 4278.0,
+        "ent_per_act_day": 32.91,
+        "ent_per_cal_day": 32.66
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 1951,
+          "wr": 40.3,
+          "pf": 0.88,
+          "net": -2395.0
+        },
+        "SELL": {
+          "n": 2327,
+          "wr": 41.9,
+          "pf": 0.95,
+          "net": -1186.0
+        }
+      },
+      "by_pb": {
+        "QS6_S20_M1PB_BUY": {
+          "n": 1318,
+          "wr": 40.6,
+          "pf": 0.89,
+          "net": -1385.0
+        },
+        "QS6_S20_M1PB_SELL": {
+          "n": 1545,
+          "wr": 40.0,
+          "pf": 0.88,
+          "net": -1872.0
+        },
+        "QS6_S21_M1BRK_BUY": {
+          "n": 372,
+          "wr": 39.8,
+          "pf": 0.83,
+          "net": -626.0
+        },
+        "QS6_S21_M1BRK_SELL": {
+          "n": 424,
+          "wr": 47.4,
+          "pf": 1.16,
+          "net": 585.0
+        },
+        "QS6_S23_M1SWP_BUY": {
+          "n": 170,
+          "wr": 38.8,
+          "pf": 0.79,
+          "net": -341.0
+        },
+        "QS6_S23_M1SWP_SELL": {
+          "n": 217,
+          "wr": 41.5,
+          "pf": 0.99,
+          "net": -29.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 91,
+          "wr": 41.8,
+          "pf": 0.95,
+          "net": -43.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 141,
+          "wr": 46.8,
+          "pf": 1.09,
+          "net": 130.0
+        }
+      }
+    },
+    {
+      "name": "S2A_S20_21_24_Q72",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-11.59",
+      "pf": "0.97",
+      "wr": "1412 (40.54%)",
+      "eq_dd": "17.64 (14.64%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 3483,
+        "avg_dur_min": 13.9,
+        "avg_day": -0.09,
+        "green_days": 59,
+        "red_days": 71,
+        "worst_day": -2.18,
+        "best_day": 2.44,
+        "entries_total": 3483.0,
+        "ent_per_act_day": 26.79,
+        "ent_per_cal_day": 26.59
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 1578,
+          "wr": 39.4,
+          "pf": 0.91,
+          "net": -1446.0
+        },
+        "SELL": {
+          "n": 1905,
+          "wr": 41.5,
+          "pf": 1.01,
+          "net": 287.0
+        }
+      },
+      "by_pb": {
+        "QS6_S20_M1PB_BUY": {
+          "n": 1162,
+          "wr": 40.1,
+          "pf": 0.94,
+          "net": -721.0
+        },
+        "QS6_S20_M1PB_SELL": {
+          "n": 1399,
+          "wr": 40.2,
+          "pf": 0.97,
+          "net": -425.0
+        },
+        "QS6_S21_M1BRK_BUY": {
+          "n": 332,
+          "wr": 36.4,
+          "pf": 0.81,
+          "net": -701.0
+        },
+        "QS6_S21_M1BRK_SELL": {
+          "n": 375,
+          "wr": 46.1,
+          "pf": 1.19,
+          "net": 690.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 84,
+          "wr": 40.5,
+          "pf": 0.97,
+          "net": -24.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 131,
+          "wr": 42.7,
+          "pf": 1.02,
+          "net": 22.0
+        }
+      }
+    }
+  ],
+  "stage2b": [
+    {
+      "name": "S2B_S20_V2_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-11.15",
+      "pf": "0.94",
+      "wr": "765 (41.69%)",
+      "eq_dd": "17.82 (14.40%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1835,
+        "avg_dur_min": 11.4,
+        "avg_day": -0.09,
+        "green_days": 53,
+        "red_days": 77,
+        "worst_day": -1.61,
+        "best_day": 1.96,
+        "entries_total": 1835.0,
+        "ent_per_act_day": 14.12,
+        "ent_per_cal_day": 14.01
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 814,
+          "wr": 42.6,
+          "pf": 0.97,
+          "net": -228.0
+        },
+        "SELL": {
+          "n": 1021,
+          "wr": 40.9,
+          "pf": 0.91,
+          "net": -887.0
+        }
+      },
+      "by_pb": {
+        "QS6_S20_M1PB_BUY": {
+          "n": 814,
+          "wr": 42.6,
+          "pf": 0.97,
+          "net": -228.0
+        },
+        "QS6_S20_M1PB_SELL": {
+          "n": 1021,
+          "wr": 40.9,
+          "pf": 0.91,
+          "net": -887.0
+        }
+      }
+    },
+    {
+      "name": "S2B_S21_V2_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-9.48",
+      "pf": "0.89",
+      "wr": "360 (41.05%)",
+      "eq_dd": "11.15 (9.29%)",
+      "d": {
+        "active_days": 114,
+        "weekdays": 131,
+        "total_in_deals": 877,
+        "avg_dur_min": 12.9,
+        "avg_day": -0.08,
+        "green_days": 40,
+        "red_days": 74,
+        "worst_day": -1.51,
+        "best_day": 2.18,
+        "entries_total": 877.0,
+        "ent_per_act_day": 7.69,
+        "ent_per_cal_day": 6.69
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 272,
+          "wr": 37.9,
+          "pf": 0.78,
+          "net": -629.0
+        },
+        "SELL": {
+          "n": 605,
+          "wr": 42.5,
+          "pf": 0.95,
+          "net": -319.0
+        }
+      },
+      "by_pb": {
+        "QS6_S21_M1BRK_BUY": {
+          "n": 272,
+          "wr": 37.9,
+          "pf": 0.78,
+          "net": -629.0
+        },
+        "QS6_S21_M1BRK_SELL": {
+          "n": 605,
+          "wr": 42.5,
+          "pf": 0.95,
+          "net": -319.0
+        }
+      }
+    },
+    {
+      "name": "S2B_S22_V2_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-8.04",
+      "pf": "0.88",
+      "wr": "346 (43.36%)",
+      "eq_dd": "9.38 (7.81%)",
+      "d": {
+        "active_days": 124,
+        "weekdays": 131,
+        "total_in_deals": 798,
+        "avg_dur_min": 9.2,
+        "avg_day": -0.06,
+        "green_days": 54,
+        "red_days": 68,
+        "worst_day": -1.07,
+        "best_day": 1.01,
+        "entries_total": 798.0,
+        "ent_per_act_day": 6.44,
+        "ent_per_cal_day": 6.09
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 349,
+          "wr": 41.5,
+          "pf": 0.8,
+          "net": -593.0
+        },
+        "SELL": {
+          "n": 449,
+          "wr": 44.8,
+          "pf": 0.94,
+          "net": -211.0
+        }
+      },
+      "by_pb": {
+        "QS6_S22_M1BB_BUY": {
+          "n": 349,
+          "wr": 41.5,
+          "pf": 0.8,
+          "net": -593.0
+        },
+        "QS6_S22_M1BB_SELL": {
+          "n": 449,
+          "wr": 44.8,
+          "pf": 0.94,
+          "net": -211.0
+        }
+      }
+    },
+    {
+      "name": "S2B_S25_SWG_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-3.12",
+      "pf": "0.97",
+      "wr": "490 (40.66%)",
+      "eq_dd": "10.88 (8.77%)",
+      "d": {
+        "active_days": 110,
+        "weekdays": 131,
+        "total_in_deals": 1205,
+        "avg_dur_min": 11.8,
+        "avg_day": -0.03,
+        "green_days": 50,
+        "red_days": 60,
+        "worst_day": -1.58,
+        "best_day": 2.34,
+        "entries_total": 1205.0,
+        "ent_per_act_day": 10.95,
+        "ent_per_cal_day": 9.2
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 343,
+          "wr": 40.2,
+          "pf": 0.97,
+          "net": -86.0
+        },
+        "SELL": {
+          "n": 862,
+          "wr": 40.8,
+          "pf": 0.97,
+          "net": -226.0
+        }
+      },
+      "by_pb": {
+        "QS6_S25_SWG_BUY": {
+          "n": 343,
+          "wr": 40.2,
+          "pf": 0.97,
+          "net": -86.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 862,
+          "wr": 40.8,
+          "pf": 0.97,
+          "net": -226.0
+        }
+      }
+    },
+    {
+      "name": "S2B_S2_16_18_M1_OPT",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "9.39",
+      "pf": "1.14",
+      "wr": "287 (40.37%)",
+      "eq_dd": "3.15 (2.55%)",
+      "d": {
+        "active_days": 94,
+        "weekdays": 131,
+        "total_in_deals": 711,
+        "avg_dur_min": 11.0,
+        "avg_day": 0.1,
+        "green_days": 49,
+        "red_days": 45,
+        "worst_day": -1.12,
+        "best_day": 1.93,
+        "entries_total": 711.0,
+        "ent_per_act_day": 7.56,
+        "ent_per_cal_day": 5.43
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 188,
+          "wr": 39.4,
+          "pf": 1.11,
+          "net": 193.0
+        },
+        "SELL": {
+          "n": 523,
+          "wr": 40.7,
+          "pf": 1.15,
+          "net": 746.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 96,
+          "wr": 34.4,
+          "pf": 0.88,
+          "net": -118.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 298,
+          "wr": 42.6,
+          "pf": 1.23,
+          "net": 610.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 39,
+          "wr": 38.5,
+          "pf": 1.08,
+          "net": 31.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 87,
+          "wr": 34.5,
+          "pf": 0.9,
+          "net": -92.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 53,
+          "wr": 49.1,
+          "pf": 1.62,
+          "net": 280.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 138,
+          "wr": 40.6,
+          "pf": 1.17,
+          "net": 228.0
+        }
+      }
+    },
+    {
+      "name": "S2B_S2_16_18_25_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "8.05",
+      "pf": "1.06",
+      "wr": "542 (40.84%)",
+      "eq_dd": "6.69 (5.33%)",
+      "d": {
+        "active_days": 110,
+        "weekdays": 131,
+        "total_in_deals": 1327,
+        "avg_dur_min": 12.4,
+        "avg_day": 0.07,
+        "green_days": 60,
+        "red_days": 50,
+        "worst_day": -1.42,
+        "best_day": 2.66,
+        "entries_total": 1327.0,
+        "ent_per_act_day": 12.06,
+        "ent_per_cal_day": 10.13
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 387,
+          "wr": 39.5,
+          "pf": 1.02,
+          "net": 66.0
+        },
+        "SELL": {
+          "n": 940,
+          "wr": 41.4,
+          "pf": 1.08,
+          "net": 739.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 50,
+          "wr": 36.0,
+          "pf": 0.9,
+          "net": -52.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 159,
+          "wr": 46.5,
+          "pf": 1.28,
+          "net": 374.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 14,
+          "wr": 50.0,
+          "pf": 1.71,
+          "net": 79.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 41,
+          "wr": 34.1,
+          "pf": 0.69,
+          "net": -145.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.2,
+          "net": 113.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 32,
+          "wr": 40.6,
+          "pf": 1.17,
+          "net": 54.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 311,
+          "wr": 38.9,
+          "pf": 0.98,
+          "net": -74.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 708,
+          "wr": 40.7,
+          "pf": 1.06,
+          "net": 456.0
+        }
+      }
+    },
+    {
+      "name": "S2B_PORT_24_25_B16_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "11.40",
+      "pf": "1.06",
+      "wr": "750 (42.86%)",
+      "eq_dd": "7.43 (5.61%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1750,
+        "avg_dur_min": 14.5,
+        "avg_day": 0.09,
+        "green_days": 69,
+        "red_days": 61,
+        "worst_day": -1.62,
+        "best_day": 2.3,
+        "entries_total": 1750.0,
+        "ent_per_act_day": 13.46,
+        "ent_per_cal_day": 13.36
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 624,
+          "wr": 42.8,
+          "pf": 1.08,
+          "net": 512.0
+        },
+        "SELL": {
+          "n": 1126,
+          "wr": 42.9,
+          "pf": 1.05,
+          "net": 628.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 50,
+          "wr": 34.0,
+          "pf": 0.78,
+          "net": -115.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 157,
+          "wr": 45.2,
+          "pf": 1.16,
+          "net": 219.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.73,
+          "net": 74.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 42,
+          "wr": 42.9,
+          "pf": 1.02,
+          "net": 9.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.0,
+          "net": 94.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 34,
+          "wr": 38.2,
+          "pf": 1.0,
+          "net": -1.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 250,
+          "wr": 46.4,
+          "pf": 1.22,
+          "net": 600.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 194,
+          "wr": 42.8,
+          "pf": 1.0,
+          "net": -8.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 299,
+          "wr": 40.1,
+          "pf": 0.96,
+          "net": -141.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 699,
+          "wr": 42.6,
+          "pf": 1.06,
+          "net": 409.0
+        }
+      }
+    },
+    {
+      "name": "S2B_2_16_18_25_2LYR_M1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "-7.01",
+      "pf": "0.97",
+      "wr": "994 (41.69%)",
+      "eq_dd": "17.80 (14.04%)",
+      "d": {
+        "active_days": 110,
+        "weekdays": 131,
+        "total_in_deals": 2384,
+        "avg_dur_min": 12.4,
+        "avg_day": -0.06,
+        "green_days": 55,
+        "red_days": 55,
+        "worst_day": -2.84,
+        "best_day": 2.94,
+        "entries_total": 1192.0,
+        "ent_per_act_day": 10.84,
+        "ent_per_cal_day": 9.1
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 686,
+          "wr": 41.1,
+          "pf": 0.97,
+          "net": -233.0
+        },
+        "SELL": {
+          "n": 1698,
+          "wr": 41.9,
+          "pf": 0.97,
+          "net": -468.0
+        }
+      },
+      "by_pb": {
+        "S02_RIBBON_BUY": {
+          "n": 94,
+          "wr": 38.3,
+          "pf": 0.95,
+          "net": -43.0
+        },
+        "S02_RIBBON_SELL": {
+          "n": 318,
+          "wr": 46.9,
+          "pf": 1.19,
+          "net": 514.0
+        },
+        "S16_SENG_BUY": {
+          "n": 26,
+          "wr": 50.0,
+          "pf": 1.35,
+          "net": 82.0
+        },
+        "S16_SENG_SELL": {
+          "n": 56,
+          "wr": 42.9,
+          "pf": 0.93,
+          "net": -41.0
+        },
+        "S18_M5SW_BUY": {
+          "n": 24,
+          "wr": 45.8,
+          "pf": 0.93,
+          "net": -21.0
+        },
+        "S18_M5SW_SELL": {
+          "n": 62,
+          "wr": 33.9,
+          "pf": 0.83,
+          "net": -120.0
+        },
+        "S25_SWG_BUY": {
+          "n": 542,
+          "wr": 41.0,
+          "pf": 0.96,
+          "net": -251.0
+        },
+        "S25_SWG_SELL": {
+          "n": 1262,
+          "wr": 41.0,
+          "pf": 0.94,
+          "net": -821.0
+        }
+      }
+    }
+  ],
+  "stage2c": [
+    {
+      "name": "S2C_PORT_U16_20",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "11.70",
+      "pf": "1.07",
+      "wr": "734 (42.92%)",
+      "eq_dd": "7.23 (5.43%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1710,
+        "avg_dur_min": 13.8,
+        "avg_day": 0.09,
+        "green_days": 67,
+        "red_days": 63,
+        "worst_day": -1.54,
+        "best_day": 2.39,
+        "entries_total": 1710.0,
+        "ent_per_act_day": 13.15,
+        "ent_per_cal_day": 13.05
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 617,
+          "wr": 42.5,
+          "pf": 1.07,
+          "net": 467.0
+        },
+        "SELL": {
+          "n": 1093,
+          "wr": 43.2,
+          "pf": 1.06,
+          "net": 703.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 49,
+          "wr": 34.7,
+          "pf": 0.81,
+          "net": -96.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 154,
+          "wr": 44.8,
+          "pf": 1.14,
+          "net": 188.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.73,
+          "net": 74.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 42,
+          "wr": 40.5,
+          "pf": 0.96,
+          "net": -15.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.0,
+          "net": 94.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 31,
+          "wr": 35.5,
+          "pf": 0.92,
+          "net": -27.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 245,
+          "wr": 45.7,
+          "pf": 1.2,
+          "net": 533.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 186,
+          "wr": 43.5,
+          "pf": 1.02,
+          "net": 45.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 298,
+          "wr": 39.9,
+          "pf": 0.96,
+          "net": -138.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 680,
+          "wr": 43.2,
+          "pf": 1.07,
+          "net": 512.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_U4_5_16_20",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "15.08",
+      "pf": "1.09",
+      "wr": "677 (43.62%)",
+      "eq_dd": "8.44 (6.15%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1552,
+        "avg_dur_min": 13.8,
+        "avg_day": 0.12,
+        "green_days": 67,
+        "red_days": 63,
+        "worst_day": -1.53,
+        "best_day": 2.58,
+        "entries_total": 1552.0,
+        "ent_per_act_day": 11.94,
+        "ent_per_cal_day": 11.85
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 555,
+          "wr": 43.4,
+          "pf": 1.11,
+          "net": 652.0
+        },
+        "SELL": {
+          "n": 997,
+          "wr": 43.7,
+          "pf": 1.08,
+          "net": 856.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 44,
+          "wr": 31.8,
+          "pf": 0.72,
+          "net": -128.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 139,
+          "wr": 46.0,
+          "pf": 1.2,
+          "net": 241.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.73,
+          "net": 74.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 40,
+          "wr": 40.0,
+          "pf": 0.95,
+          "net": -19.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.0,
+          "net": 94.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 36.7,
+          "pf": 0.95,
+          "net": -14.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 217,
+          "wr": 47.5,
+          "pf": 1.28,
+          "net": 640.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 162,
+          "wr": 44.4,
+          "pf": 1.05,
+          "net": 96.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 269,
+          "wr": 40.9,
+          "pf": 0.99,
+          "net": -28.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 626,
+          "wr": 43.6,
+          "pf": 1.09,
+          "net": 552.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_SP38_TP15_Q58",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "8.71",
+      "pf": "1.05",
+      "wr": "684 (40.84%)",
+      "eq_dd": "7.18 (5.49%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1675,
+        "avg_dur_min": 15.3,
+        "avg_day": 0.07,
+        "green_days": 61,
+        "red_days": 69,
+        "worst_day": -1.51,
+        "best_day": 2.0,
+        "entries_total": 1675.0,
+        "ent_per_act_day": 12.88,
+        "ent_per_cal_day": 12.79
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 607,
+          "wr": 40.5,
+          "pf": 1.06,
+          "net": 415.0
+        },
+        "SELL": {
+          "n": 1068,
+          "wr": 41.0,
+          "pf": 1.04,
+          "net": 456.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 49,
+          "wr": 36.7,
+          "pf": 0.97,
+          "net": -15.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 161,
+          "wr": 45.3,
+          "pf": 1.19,
+          "net": 276.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 61.5,
+          "pf": 2.21,
+          "net": 115.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 30,
+          "wr": 33.3,
+          "pf": 0.72,
+          "net": -96.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 46.2,
+          "pf": 1.27,
+          "net": 38.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 33.3,
+          "pf": 0.84,
+          "net": -54.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 243,
+          "wr": 42.4,
+          "pf": 1.13,
+          "net": 376.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 185,
+          "wr": 42.2,
+          "pf": 1.05,
+          "net": 107.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 289,
+          "wr": 38.4,
+          "pf": 0.97,
+          "net": -99.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 662,
+          "wr": 40.3,
+          "pf": 1.03,
+          "net": 223.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_TP125_SL20",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "10.29",
+      "pf": "1.06",
+      "wr": "810 (45.43%)",
+      "eq_dd": "7.19 (5.60%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1783,
+        "avg_dur_min": 11.9,
+        "avg_day": 0.08,
+        "green_days": 73,
+        "red_days": 57,
+        "worst_day": -1.61,
+        "best_day": 2.42,
+        "entries_total": 1783.0,
+        "ent_per_act_day": 13.72,
+        "ent_per_cal_day": 13.61
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 627,
+          "wr": 44.7,
+          "pf": 1.03,
+          "net": 195.0
+        },
+        "SELL": {
+          "n": 1156,
+          "wr": 45.8,
+          "pf": 1.08,
+          "net": 834.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 46,
+          "wr": 43.5,
+          "pf": 1.05,
+          "net": 18.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 154,
+          "wr": 46.8,
+          "pf": 1.13,
+          "net": 166.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.57,
+          "net": 56.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 45,
+          "wr": 46.7,
+          "pf": 1.16,
+          "net": 62.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 50.0,
+          "pf": 1.25,
+          "net": 28.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 40,
+          "wr": 27.5,
+          "pf": 0.54,
+          "net": -223.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 240,
+          "wr": 46.7,
+          "pf": 1.1,
+          "net": 255.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 190,
+          "wr": 48.9,
+          "pf": 1.16,
+          "net": 301.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 316,
+          "wr": 42.7,
+          "pf": 0.95,
+          "net": -162.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 727,
+          "wr": 45.8,
+          "pf": 1.08,
+          "net": 528.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_BE090_TP160",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "7.46",
+      "pf": "1.04",
+      "wr": "1082 (52.73%)",
+      "eq_dd": "7.51 (5.86%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 2052,
+        "avg_dur_min": 11.9,
+        "avg_day": 0.06,
+        "green_days": 64,
+        "red_days": 66,
+        "worst_day": -1.75,
+        "best_day": 2.76,
+        "entries_total": 2052.0,
+        "ent_per_act_day": 15.78,
+        "ent_per_cal_day": 15.66
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 723,
+          "wr": 51.9,
+          "pf": 1.06,
+          "net": 381.0
+        },
+        "SELL": {
+          "n": 1329,
+          "wr": 53.2,
+          "pf": 1.03,
+          "net": 365.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 49,
+          "wr": 44.9,
+          "pf": 0.87,
+          "net": -52.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 172,
+          "wr": 57.0,
+          "pf": 1.3,
+          "net": 331.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 2.75,
+          "net": 131.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 45,
+          "wr": 51.1,
+          "pf": 0.88,
+          "net": -43.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 1.36,
+          "net": 26.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 35,
+          "wr": 45.7,
+          "pf": 1.36,
+          "net": 110.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 281,
+          "wr": 53.0,
+          "pf": 1.09,
+          "net": 247.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 225,
+          "wr": 56.9,
+          "pf": 1.01,
+          "net": 21.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 367,
+          "wr": 50.7,
+          "pf": 1.01,
+          "net": 29.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 852,
+          "wr": 51.9,
+          "pf": 0.99,
+          "net": -54.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_PLUS_S19",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "14.46",
+      "pf": "1.08",
+      "wr": "719 (41.27%)",
+      "eq_dd": "8.63 (6.76%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1742,
+        "avg_dur_min": 14.7,
+        "avg_day": 0.11,
+        "green_days": 72,
+        "red_days": 58,
+        "worst_day": -1.77,
+        "best_day": 2.75,
+        "entries_total": 1742.0,
+        "ent_per_act_day": 13.4,
+        "ent_per_cal_day": 13.3
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 618,
+          "wr": 41.1,
+          "pf": 1.1,
+          "net": 654.0
+        },
+        "SELL": {
+          "n": 1124,
+          "wr": 41.4,
+          "pf": 1.07,
+          "net": 792.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 46,
+          "wr": 37.0,
+          "pf": 0.94,
+          "net": -27.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 143,
+          "wr": 45.5,
+          "pf": 1.25,
+          "net": 303.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.87,
+          "net": 89.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 39,
+          "wr": 33.3,
+          "pf": 0.68,
+          "net": -144.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.2,
+          "net": 113.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 36.7,
+          "pf": 1.05,
+          "net": 15.0
+        },
+        "QS6_S19_M15TR_BUY": {
+          "n": 28,
+          "wr": 28.6,
+          "pf": 0.56,
+          "net": -127.0
+        },
+        "QS6_S19_M15TR_SELL": {
+          "n": 98,
+          "wr": 42.9,
+          "pf": 1.06,
+          "net": 52.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 235,
+          "wr": 44.7,
+          "pf": 1.25,
+          "net": 655.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 174,
+          "wr": 42.0,
+          "pf": 1.04,
+          "net": 86.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 284,
+          "wr": 38.7,
+          "pf": 0.98,
+          "net": -49.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 640,
+          "wr": 40.8,
+          "pf": 1.07,
+          "net": 480.0
+        }
+      }
+    },
+    {
+      "name": "S2C_LEAN_18_24_25",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "11.67",
+      "pf": "1.07",
+      "wr": "663 (42.20%)",
+      "eq_dd": "5.77 (4.55%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1571,
+        "avg_dur_min": 14.8,
+        "avg_day": 0.09,
+        "green_days": 64,
+        "red_days": 66,
+        "worst_day": -1.5,
+        "best_day": 2.33,
+        "entries_total": 1571.0,
+        "ent_per_act_day": 12.08,
+        "ent_per_cal_day": 11.99
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 574,
+          "wr": 42.5,
+          "pf": 1.1,
+          "net": 620.0
+        },
+        "SELL": {
+          "n": 997,
+          "wr": 42.0,
+          "pf": 1.05,
+          "net": 547.0
+        }
+      },
+      "by_pb": {
+        "QS6_S18_M5SW_BUY": {
+          "n": 27,
+          "wr": 55.6,
+          "pf": 2.1,
+          "net": 212.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 90,
+          "wr": 37.8,
+          "pf": 0.91,
+          "net": -83.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 241,
+          "wr": 44.8,
+          "pf": 1.19,
+          "net": 510.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 184,
+          "wr": 42.9,
+          "pf": 1.04,
+          "net": 78.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 306,
+          "wr": 39.5,
+          "pf": 0.97,
+          "net": -102.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 723,
+          "wr": 42.3,
+          "pf": 1.07,
+          "net": 552.0
+        }
+      }
+    },
+    {
+      "name": "S2C_PORT_MAX2_BE080",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "12.15",
+      "pf": "1.07",
+      "wr": "1173 (55.33%)",
+      "eq_dd": "7.53 (5.79%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 2120,
+        "avg_dur_min": 11.1,
+        "avg_day": 0.09,
+        "green_days": 68,
+        "red_days": 62,
+        "worst_day": -1.57,
+        "best_day": 2.88,
+        "entries_total": 2120.0,
+        "ent_per_act_day": 16.31,
+        "ent_per_cal_day": 16.18
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 736,
+          "wr": 55.0,
+          "pf": 1.09,
+          "net": 521.0
+        },
+        "SELL": {
+          "n": 1384,
+          "wr": 55.5,
+          "pf": 1.06,
+          "net": 694.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 50,
+          "wr": 46.0,
+          "pf": 0.76,
+          "net": -100.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 176,
+          "wr": 60.2,
+          "pf": 1.32,
+          "net": 335.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 84.6,
+          "pf": 6.0,
+          "net": 165.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 47,
+          "wr": 51.1,
+          "pf": 0.94,
+          "net": -22.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 1.89,
+          "net": 65.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 38,
+          "wr": 47.4,
+          "pf": 1.35,
+          "net": 109.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 284,
+          "wr": 58.5,
+          "pf": 1.18,
+          "net": 437.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 229,
+          "wr": 58.5,
+          "pf": 1.06,
+          "net": 116.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 376,
+          "wr": 52.1,
+          "pf": 0.99,
+          "net": -46.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 894,
+          "wr": 54.4,
+          "pf": 1.02,
+          "net": 156.0
+        }
+      }
+    }
+  ],
+  "stage2d": [
+    {
+      "name": "S2D_HF_U16_20_21",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "15.59",
+      "pf": "1.09",
+      "wr": "709 (42.69%)",
+      "eq_dd": "6.83 (5.33%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1661,
+        "avg_dur_min": 14.1,
+        "avg_day": 0.12,
+        "green_days": 69,
+        "red_days": 61,
+        "worst_day": -1.62,
+        "best_day": 2.54,
+        "entries_total": 1661.0,
+        "ent_per_act_day": 12.78,
+        "ent_per_cal_day": 12.68
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 600,
+          "wr": 42.0,
+          "pf": 1.09,
+          "net": 551.0
+        },
+        "SELL": {
+          "n": 1061,
+          "wr": 43.1,
+          "pf": 1.09,
+          "net": 1008.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 48,
+          "wr": 35.4,
+          "pf": 0.86,
+          "net": -68.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 154,
+          "wr": 44.8,
+          "pf": 1.18,
+          "net": 241.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.79,
+          "net": 81.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 40,
+          "wr": 37.5,
+          "pf": 0.81,
+          "net": -84.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.07,
+          "net": 101.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 36.7,
+          "pf": 1.0,
+          "net": -1.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 238,
+          "wr": 45.4,
+          "pf": 1.22,
+          "net": 566.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 179,
+          "wr": 43.0,
+          "pf": 1.04,
+          "net": 82.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 289,
+          "wr": 39.1,
+          "pf": 0.96,
+          "net": -129.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 658,
+          "wr": 43.3,
+          "pf": 1.12,
+          "net": 770.0
+        }
+      }
+    },
+    {
+      "name": "S2D_HF_U4_5_16_20_21",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "18.29",
+      "pf": "1.12",
+      "wr": "652 (43.35%)",
+      "eq_dd": "6.53 (4.77%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1504,
+        "avg_dur_min": 14.2,
+        "avg_day": 0.14,
+        "green_days": 71,
+        "red_days": 59,
+        "worst_day": -1.51,
+        "best_day": 2.73,
+        "entries_total": 1504.0,
+        "ent_per_act_day": 11.57,
+        "ent_per_cal_day": 11.48
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 539,
+          "wr": 42.9,
+          "pf": 1.12,
+          "net": 700.0
+        },
+        "SELL": {
+          "n": 965,
+          "wr": 43.6,
+          "pf": 1.11,
+          "net": 1129.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 43,
+          "wr": 32.6,
+          "pf": 0.77,
+          "net": -103.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 139,
+          "wr": 46.0,
+          "pf": 1.24,
+          "net": 290.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.79,
+          "net": 81.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 38,
+          "wr": 36.8,
+          "pf": 0.79,
+          "net": -89.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.07,
+          "net": 101.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 29,
+          "wr": 37.9,
+          "pf": 1.04,
+          "net": 12.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 211,
+          "wr": 46.9,
+          "pf": 1.29,
+          "net": 647.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 155,
+          "wr": 43.9,
+          "pf": 1.07,
+          "net": 125.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 260,
+          "wr": 40.0,
+          "pf": 0.99,
+          "net": -26.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 604,
+          "wr": 43.7,
+          "pf": 1.13,
+          "net": 791.0
+        }
+      }
+    },
+    {
+      "name": "S2D_HF_S19_U4_5_16_20_21",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "11.49",
+      "pf": "1.07",
+      "wr": "639 (40.65%)",
+      "eq_dd": "7.70 (6.17%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1572,
+        "avg_dur_min": 15.2,
+        "avg_day": 0.09,
+        "green_days": 70,
+        "red_days": 60,
+        "worst_day": -1.63,
+        "best_day": 2.19,
+        "entries_total": 1572.0,
+        "ent_per_act_day": 12.09,
+        "ent_per_cal_day": 12.0
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 558,
+          "wr": 40.5,
+          "pf": 1.08,
+          "net": 528.0
+        },
+        "SELL": {
+          "n": 1014,
+          "wr": 40.7,
+          "pf": 1.06,
+          "net": 621.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 41,
+          "wr": 36.6,
+          "pf": 0.99,
+          "net": -4.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 138,
+          "wr": 44.9,
+          "pf": 1.24,
+          "net": 300.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.91,
+          "net": 96.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 27,
+          "wr": 25.9,
+          "pf": 0.58,
+          "net": -145.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 46.2,
+          "pf": 1.3,
+          "net": 43.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 33.3,
+          "pf": 0.89,
+          "net": -39.0
+        },
+        "QS6_S19_M15TR_BUY": {
+          "n": 31,
+          "wr": 32.3,
+          "pf": 0.65,
+          "net": -109.0
+        },
+        "QS6_S19_M15TR_SELL": {
+          "n": 93,
+          "wr": 39.8,
+          "pf": 0.94,
+          "net": -52.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 210,
+          "wr": 43.8,
+          "pf": 1.22,
+          "net": 531.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 155,
+          "wr": 44.5,
+          "pf": 1.18,
+          "net": 339.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 250,
+          "wr": 38.4,
+          "pf": 0.99,
+          "net": -29.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 571,
+          "wr": 39.9,
+          "pf": 1.03,
+          "net": 218.0
+        }
+      }
+    },
+    {
+      "name": "S2D_HF_MAX2_BE080_OPT",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "16.78",
+      "pf": "1.11",
+      "wr": "1060 (56.03%)",
+      "eq_dd": "7.29 (5.36%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1892,
+        "avg_dur_min": 11.0,
+        "avg_day": 0.13,
+        "green_days": 74,
+        "red_days": 55,
+        "worst_day": -1.56,
+        "best_day": 3.11,
+        "entries_total": 1892.0,
+        "ent_per_act_day": 14.55,
+        "ent_per_cal_day": 14.44
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 652,
+          "wr": 55.8,
+          "pf": 1.15,
+          "net": 771.0
+        },
+        "SELL": {
+          "n": 1240,
+          "wr": 56.1,
+          "pf": 1.09,
+          "net": 907.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 45,
+          "wr": 40.0,
+          "pf": 0.64,
+          "net": -148.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 160,
+          "wr": 61.9,
+          "pf": 1.39,
+          "net": 366.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 84.6,
+          "pf": 6.06,
+          "net": 167.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 44,
+          "wr": 52.3,
+          "pf": 1.02,
+          "net": 6.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 1.95,
+          "net": 69.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 35,
+          "wr": 48.6,
+          "pf": 1.35,
+          "net": 102.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 249,
+          "wr": 59.4,
+          "pf": 1.27,
+          "net": 559.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 196,
+          "wr": 59.7,
+          "pf": 1.12,
+          "net": 191.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 332,
+          "wr": 53.6,
+          "pf": 1.05,
+          "net": 124.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 805,
+          "wr": 54.7,
+          "pf": 1.04,
+          "net": 242.0
+        }
+      }
+    },
+    {
+      "name": "S2D_MID_425986_M1_L08",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "0.78",
+      "pf": "1.01",
+      "wr": "307 (38.28%)",
+      "eq_dd": "7.83 (6.44%)",
+      "d": {
+        "active_days": 104,
+        "weekdays": 131,
+        "total_in_deals": 802,
+        "avg_dur_min": 11.4,
+        "avg_day": 0.01,
+        "green_days": 49,
+        "red_days": 55,
+        "worst_day": -1.69,
+        "best_day": 3.89,
+        "entries_total": 802.0,
+        "ent_per_act_day": 7.71,
+        "ent_per_cal_day": 6.12
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 211,
+          "wr": 37.0,
+          "pf": 0.98,
+          "net": -54.0
+        },
+        "SELL": {
+          "n": 591,
+          "wr": 38.7,
+          "pf": 1.01,
+          "net": 132.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 90,
+          "wr": 34.4,
+          "pf": 0.9,
+          "net": -160.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 265,
+          "wr": 42.6,
+          "pf": 1.21,
+          "net": 841.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 31,
+          "wr": 45.2,
+          "pf": 1.35,
+          "net": 161.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 70,
+          "wr": 28.6,
+          "pf": 0.63,
+          "net": -519.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 50,
+          "wr": 48.0,
+          "pf": 1.42,
+          "net": 333.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 128,
+          "wr": 37.5,
+          "pf": 0.99,
+          "net": -31.0
+        },
+        "QS6_S19_M15TR_BUY": {
+          "n": 40,
+          "wr": 22.5,
+          "pf": 0.47,
+          "net": -388.0
+        },
+        "QS6_S19_M15TR_SELL": {
+          "n": 128,
+          "wr": 37.5,
+          "pf": 0.92,
+          "net": -159.0
+        }
+      }
+    },
+    {
+      "name": "S2D_HF_U4_5_16_20_21_L10",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "27.39",
+      "pf": "1.08",
+      "wr": "631 (41.79%)",
+      "eq_dd": "15.69 (10.52%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1510,
+        "avg_dur_min": 15.1,
+        "avg_day": 0.21,
+        "green_days": 68,
+        "red_days": 62,
+        "worst_day": -3.21,
+        "best_day": 4.28,
+        "entries_total": 1510.0,
+        "ent_per_act_day": 11.62,
+        "ent_per_cal_day": 11.53
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 544,
+          "wr": 41.2,
+          "pf": 1.09,
+          "net": 1087.0
+        },
+        "SELL": {
+          "n": 966,
+          "wr": 42.1,
+          "pf": 1.08,
+          "net": 1652.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 44,
+          "wr": 34.1,
+          "pf": 0.88,
+          "net": -107.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 146,
+          "wr": 45.2,
+          "pf": 1.2,
+          "net": 534.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.87,
+          "net": 181.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 28,
+          "wr": 32.1,
+          "pf": 0.69,
+          "net": -210.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 46.2,
+          "pf": 1.27,
+          "net": 76.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 29,
+          "wr": 34.5,
+          "pf": 0.88,
+          "net": -78.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 216,
+          "wr": 44.0,
+          "pf": 1.2,
+          "net": 982.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 159,
+          "wr": 43.4,
+          "pf": 1.1,
+          "net": 381.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 258,
+          "wr": 39.1,
+          "pf": 0.99,
+          "net": -45.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 604,
+          "wr": 41.9,
+          "pf": 1.08,
+          "net": 1025.0
+        }
+      }
+    }
+  ],
+  "stage4_h1h2": [
+    {
+      "name": "VAL_U4_5_H1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.09.14",
+      "net_usd": "10.77",
+      "pf": "1.14",
+      "wr": "334 (43.83%)",
+      "eq_dd": "5.59 (4.34%)",
+      "d": {
+        "active_days": 65,
+        "weekdays": 66,
+        "total_in_deals": 762,
+        "avg_dur_min": 13.9,
+        "avg_day": 0.17,
+        "green_days": 37,
+        "red_days": 28,
+        "worst_day": -1.33,
+        "best_day": 2.73,
+        "entries_total": 762.0,
+        "ent_per_act_day": 11.72,
+        "ent_per_cal_day": 11.55
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 355,
+          "wr": 42.8,
+          "pf": 1.11,
+          "net": 424.0
+        },
+        "SELL": {
+          "n": 407,
+          "wr": 44.7,
+          "pf": 1.16,
+          "net": 653.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 33,
+          "wr": 36.4,
+          "pf": 0.92,
+          "net": -27.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 59,
+          "wr": 42.4,
+          "pf": 1.05,
+          "net": 26.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 11,
+          "wr": 45.5,
+          "pf": 1.32,
+          "net": 33.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 15,
+          "wr": 46.7,
+          "pf": 1.26,
+          "net": 33.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 9,
+          "wr": 77.8,
+          "pf": 4.64,
+          "net": 153.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 7,
+          "wr": 85.7,
+          "pf": 13.58,
+          "net": 151.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 106,
+          "wr": 43.4,
+          "pf": 1.14,
+          "net": 173.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 86,
+          "wr": 47.7,
+          "pf": 1.25,
+          "net": 238.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 196,
+          "wr": 41.8,
+          "pf": 1.04,
+          "net": 92.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 240,
+          "wr": 42.9,
+          "pf": 1.08,
+          "net": 205.0
+        }
+      }
+    },
+    {
+      "name": "VAL_U4_5_H2",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.09.15",
+      "to": "2026.12.14",
+      "net_usd": "7.29",
+      "pf": "1.10",
+      "wr": "308 (42.90%)",
+      "eq_dd": "6.53 (5.19%)",
+      "d": {
+        "active_days": 64,
+        "weekdays": 65,
+        "total_in_deals": 718,
+        "avg_dur_min": 14.5,
+        "avg_day": 0.11,
+        "green_days": 33,
+        "red_days": 31,
+        "worst_day": -1.51,
+        "best_day": 2.17,
+        "entries_total": 718.0,
+        "ent_per_act_day": 11.22,
+        "ent_per_cal_day": 11.05
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 184,
+          "wr": 42.9,
+          "pf": 1.14,
+          "net": 276.0
+        },
+        "SELL": {
+          "n": 534,
+          "wr": 42.9,
+          "pf": 1.08,
+          "net": 453.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 10,
+          "wr": 20.0,
+          "pf": 0.37,
+          "net": -76.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 79,
+          "wr": 48.1,
+          "pf": 1.37,
+          "net": 234.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 2,
+          "wr": 100.0,
+          "pf": 480000.0,
+          "net": 48.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 21,
+          "wr": 33.3,
+          "pf": 0.68,
+          "net": -80.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 3,
+          "wr": 0.0,
+          "pf": 0.0,
+          "net": -52.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 20,
+          "wr": 25.0,
+          "pf": 0.59,
+          "net": -97.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 105,
+          "wr": 50.5,
+          "pf": 1.46,
+          "net": 474.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 68,
+          "wr": 38.2,
+          "pf": 0.84,
+          "net": -143.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 64,
+          "wr": 34.4,
+          "pf": 0.84,
+          "net": -118.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 346,
+          "wr": 44.2,
+          "pf": 1.16,
+          "net": 539.0
+        }
+      }
+    },
+    {
+      "name": "VAL_U16_20_21_H1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.09.14",
+      "net_usd": "8.36",
+      "pf": "1.09",
+      "wr": "360 (42.70%)",
+      "eq_dd": "6.83 (5.33%)",
+      "d": {
+        "active_days": 65,
+        "weekdays": 66,
+        "total_in_deals": 843,
+        "avg_dur_min": 13.9,
+        "avg_day": 0.13,
+        "green_days": 36,
+        "red_days": 29,
+        "worst_day": -1.53,
+        "best_day": 2.54,
+        "entries_total": 843.0,
+        "ent_per_act_day": 12.97,
+        "ent_per_cal_day": 12.77
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 392,
+          "wr": 41.6,
+          "pf": 1.07,
+          "net": 280.0
+        },
+        "SELL": {
+          "n": 451,
+          "wr": 43.7,
+          "pf": 1.12,
+          "net": 556.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 39,
+          "wr": 38.5,
+          "pf": 0.98,
+          "net": -6.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 66,
+          "wr": 39.4,
+          "pf": 0.94,
+          "net": -39.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 11,
+          "wr": 45.5,
+          "pf": 1.32,
+          "net": 33.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 16,
+          "wr": 43.8,
+          "pf": 1.17,
+          "net": 23.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 9,
+          "wr": 77.8,
+          "pf": 4.64,
+          "net": 153.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 7,
+          "wr": 85.7,
+          "pf": 13.58,
+          "net": 151.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 114,
+          "wr": 41.2,
+          "pf": 1.05,
+          "net": 74.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 105,
+          "wr": 45.7,
+          "pf": 1.18,
+          "net": 205.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 219,
+          "wr": 40.6,
+          "pf": 1.01,
+          "net": 26.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 257,
+          "wr": 42.8,
+          "pf": 1.08,
+          "net": 216.0
+        }
+      }
+    },
+    {
+      "name": "VAL_U16_20_21_H2",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.09.15",
+      "to": "2026.12.14",
+      "net_usd": "7.36",
+      "pf": "1.09",
+      "wr": "338 (42.78%)",
+      "eq_dd": "5.20 (4.15%)",
+      "d": {
+        "active_days": 64,
+        "weekdays": 65,
+        "total_in_deals": 790,
+        "avg_dur_min": 14.4,
+        "avg_day": 0.12,
+        "green_days": 33,
+        "red_days": 31,
+        "worst_day": -1.62,
+        "best_day": 2.16,
+        "entries_total": 790.0,
+        "ent_per_act_day": 12.34,
+        "ent_per_cal_day": 12.15
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 208,
+          "wr": 42.8,
+          "pf": 1.12,
+          "net": 271.0
+        },
+        "SELL": {
+          "n": 582,
+          "wr": 42.8,
+          "pf": 1.08,
+          "net": 465.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 9,
+          "wr": 22.2,
+          "pf": 0.42,
+          "net": -62.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 87,
+          "wr": 48.3,
+          "pf": 1.37,
+          "net": 250.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 2,
+          "wr": 100.0,
+          "pf": 480000.0,
+          "net": 48.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 22,
+          "wr": 36.4,
+          "pf": 0.74,
+          "net": -65.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 3,
+          "wr": 0.0,
+          "pf": 0.0,
+          "net": -52.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 21,
+          "wr": 23.8,
+          "pf": 0.56,
+          "net": -110.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 124,
+          "wr": 49.2,
+          "pf": 1.39,
+          "net": 492.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 73,
+          "wr": 38.4,
+          "pf": 0.84,
+          "net": -153.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 70,
+          "wr": 34.3,
+          "pf": 0.8,
+          "net": -155.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 379,
+          "wr": 43.8,
+          "pf": 1.14,
+          "net": 543.0
+        }
+      }
+    },
+    {
+      "name": "VAL_MAX2_BE080_H1",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.06.15",
+      "to": "2026.09.14",
+      "net_usd": "9.96",
+      "pf": "1.13",
+      "wr": "530 (56.14%)",
+      "eq_dd": "7.23 (5.54%)",
+      "d": {
+        "active_days": 65,
+        "weekdays": 66,
+        "total_in_deals": 944,
+        "avg_dur_min": 11.0,
+        "avg_day": 0.15,
+        "green_days": 38,
+        "red_days": 26,
+        "worst_day": -1.3,
+        "best_day": 3.11,
+        "entries_total": 944.0,
+        "ent_per_act_day": 14.52,
+        "ent_per_cal_day": 14.3
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 436,
+          "wr": 56.0,
+          "pf": 1.09,
+          "net": 334.0
+        },
+        "SELL": {
+          "n": 508,
+          "wr": 56.3,
+          "pf": 1.16,
+          "net": 662.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 35,
+          "wr": 45.7,
+          "pf": 0.82,
+          "net": -51.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 65,
+          "wr": 60.0,
+          "pf": 1.21,
+          "net": 88.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 11,
+          "wr": 81.8,
+          "pf": 4.55,
+          "net": 117.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 17,
+          "wr": 70.6,
+          "pf": 2.78,
+          "net": 130.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 10,
+          "wr": 90.0,
+          "pf": 6.76,
+          "net": 121.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 10,
+          "wr": 80.0,
+          "pf": 8.28,
+          "net": 182.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 124,
+          "wr": 56.5,
+          "pf": 1.0,
+          "net": 4.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 108,
+          "wr": 60.2,
+          "pf": 1.23,
+          "net": 203.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 256,
+          "wr": 54.7,
+          "pf": 1.07,
+          "net": 143.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 308,
+          "wr": 52.6,
+          "pf": 1.02,
+          "net": 59.0
+        }
+      }
+    },
+    {
+      "name": "VAL_MAX2_BE080_H2",
+      "period": "M1",
+      "model": 1,
+      "from": "2026.09.15",
+      "to": "2026.12.14",
+      "net_usd": "6.58",
+      "pf": "1.09",
+      "wr": "510 (55.80%)",
+      "eq_dd": "7.29 (5.80%)",
+      "d": {
+        "active_days": 64,
+        "weekdays": 65,
+        "total_in_deals": 914,
+        "avg_dur_min": 11.1,
+        "avg_day": 0.1,
+        "green_days": 35,
+        "red_days": 29,
+        "worst_day": -1.56,
+        "best_day": 2.16,
+        "entries_total": 914.0,
+        "ent_per_act_day": 14.28,
+        "ent_per_cal_day": 14.06
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 216,
+          "wr": 55.6,
+          "pf": 1.25,
+          "net": 437.0
+        },
+        "SELL": {
+          "n": 698,
+          "wr": 55.9,
+          "pf": 1.04,
+          "net": 221.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 10,
+          "wr": 20.0,
+          "pf": 0.2,
+          "net": -97.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 94,
+          "wr": 62.8,
+          "pf": 1.47,
+          "net": 246.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 2,
+          "wr": 100.0,
+          "pf": 500000.0,
+          "net": 50.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 25,
+          "wr": 40.0,
+          "pf": 0.54,
+          "net": -106.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 3,
+          "wr": 0.0,
+          "pf": 0.0,
+          "net": -52.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 23,
+          "wr": 39.1,
+          "pf": 0.83,
+          "net": -38.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 125,
+          "wr": 62.4,
+          "pf": 1.59,
+          "net": 555.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 87,
+          "wr": 58.6,
+          "pf": 0.94,
+          "net": -44.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 76,
+          "wr": 50.0,
+          "pf": 0.97,
+          "net": -19.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 469,
+          "wr": 55.7,
+          "pf": 1.04,
+          "net": 163.0
+        }
+      }
+    }
+  ],
+  "stage4_m0": [
+    {
+      "name": "M0_U4_5_L05",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "19.71",
+      "pf": "1.13",
+      "wr": "652 (43.35%)",
+      "eq_dd": "6.36 (4.61%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1504,
+        "avg_dur_min": 14.1,
+        "avg_day": 0.15,
+        "green_days": 71,
+        "red_days": 59,
+        "worst_day": -1.52,
+        "best_day": 2.74,
+        "entries_total": 1504.0,
+        "ent_per_act_day": 11.57,
+        "ent_per_cal_day": 11.48
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 539,
+          "wr": 42.9,
+          "pf": 1.13,
+          "net": 765.0
+        },
+        "SELL": {
+          "n": 965,
+          "wr": 43.6,
+          "pf": 1.12,
+          "net": 1206.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 43,
+          "wr": 32.6,
+          "pf": 0.78,
+          "net": -100.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 139,
+          "wr": 46.0,
+          "pf": 1.25,
+          "net": 296.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.81,
+          "net": 83.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 38,
+          "wr": 36.8,
+          "pf": 0.79,
+          "net": -88.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.13,
+          "net": 106.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 29,
+          "wr": 37.9,
+          "pf": 1.05,
+          "net": 14.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 211,
+          "wr": 46.9,
+          "pf": 1.3,
+          "net": 689.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 155,
+          "wr": 43.9,
+          "pf": 1.08,
+          "net": 149.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 260,
+          "wr": 40.0,
+          "pf": 1.0,
+          "net": -13.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 604,
+          "wr": 43.7,
+          "pf": 1.13,
+          "net": 835.0
+        }
+      }
+    },
+    {
+      "name": "M0_U16_20_21_L05",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "17.01",
+      "pf": "1.10",
+      "wr": "709 (42.69%)",
+      "eq_dd": "6.72 (5.23%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1661,
+        "avg_dur_min": 14.0,
+        "avg_day": 0.13,
+        "green_days": 69,
+        "red_days": 61,
+        "worst_day": -1.63,
+        "best_day": 2.54,
+        "entries_total": 1661.0,
+        "ent_per_act_day": 12.78,
+        "ent_per_cal_day": 12.68
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 600,
+          "wr": 42.0,
+          "pf": 1.1,
+          "net": 619.0
+        },
+        "SELL": {
+          "n": 1061,
+          "wr": 43.1,
+          "pf": 1.1,
+          "net": 1082.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 48,
+          "wr": 35.4,
+          "pf": 0.87,
+          "net": -65.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 154,
+          "wr": 44.8,
+          "pf": 1.19,
+          "net": 245.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.81,
+          "net": 83.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 40,
+          "wr": 37.5,
+          "pf": 0.81,
+          "net": -83.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.13,
+          "net": 106.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 30,
+          "wr": 36.7,
+          "pf": 1.0,
+          "net": 1.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 238,
+          "wr": 45.4,
+          "pf": 1.23,
+          "net": 610.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 179,
+          "wr": 43.0,
+          "pf": 1.05,
+          "net": 106.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 289,
+          "wr": 39.1,
+          "pf": 0.96,
+          "net": -115.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 658,
+          "wr": 43.3,
+          "pf": 1.12,
+          "net": 813.0
+        }
+      }
+    },
+    {
+      "name": "M0_MAX2_BE080_L05",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "13.10",
+      "pf": "1.09",
+      "wr": "1029 (54.97%)",
+      "eq_dd": "8.12 (6.08%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1872,
+        "avg_dur_min": 11.1,
+        "avg_day": 0.1,
+        "green_days": 71,
+        "red_days": 58,
+        "worst_day": -1.55,
+        "best_day": 3.05,
+        "entries_total": 1872.0,
+        "ent_per_act_day": 14.4,
+        "ent_per_cal_day": 14.29
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 645,
+          "wr": 54.3,
+          "pf": 1.1,
+          "net": 568.0
+        },
+        "SELL": {
+          "n": 1227,
+          "wr": 55.3,
+          "pf": 1.07,
+          "net": 742.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 44,
+          "wr": 38.6,
+          "pf": 0.63,
+          "net": -153.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 159,
+          "wr": 60.4,
+          "pf": 1.39,
+          "net": 379.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 76.9,
+          "pf": 3.65,
+          "net": 143.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 43,
+          "wr": 51.2,
+          "pf": 0.96,
+          "net": -12.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 1.89,
+          "net": 65.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 35,
+          "wr": 48.6,
+          "pf": 1.34,
+          "net": 100.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 247,
+          "wr": 57.1,
+          "pf": 1.23,
+          "net": 485.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 196,
+          "wr": 58.2,
+          "pf": 1.06,
+          "net": 110.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 328,
+          "wr": 52.7,
+          "pf": 1.01,
+          "net": 28.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 794,
+          "wr": 54.2,
+          "pf": 1.02,
+          "net": 165.0
+        }
+      }
+    },
+    {
+      "name": "M0_U4_5_L10",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "38.40",
+      "pf": "1.12",
+      "wr": "652 (43.35%)",
+      "eq_dd": "12.88 (8.30%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1504,
+        "avg_dur_min": 14.1,
+        "avg_day": 0.3,
+        "green_days": 72,
+        "red_days": 58,
+        "worst_day": -3.01,
+        "best_day": 5.51,
+        "entries_total": 1504.0,
+        "ent_per_act_day": 11.57,
+        "ent_per_cal_day": 11.48
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 539,
+          "wr": 42.9,
+          "pf": 1.13,
+          "net": 1478.0
+        },
+        "SELL": {
+          "n": 965,
+          "wr": 43.6,
+          "pf": 1.12,
+          "net": 2362.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 43,
+          "wr": 32.6,
+          "pf": 0.77,
+          "net": -209.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 139,
+          "wr": 46.0,
+          "pf": 1.25,
+          "net": 587.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 53.8,
+          "pf": 1.81,
+          "net": 165.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 38,
+          "wr": 36.8,
+          "pf": 0.8,
+          "net": -168.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 12,
+          "wr": 58.3,
+          "pf": 2.11,
+          "net": 208.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 29,
+          "wr": 37.9,
+          "pf": 1.05,
+          "net": 30.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 211,
+          "wr": 46.9,
+          "pf": 1.3,
+          "net": 1352.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 155,
+          "wr": 43.9,
+          "pf": 1.08,
+          "net": 277.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 260,
+          "wr": 40.0,
+          "pf": 0.99,
+          "net": -38.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 604,
+          "wr": 43.7,
+          "pf": 1.13,
+          "net": 1636.0
+        }
+      }
+    }
+  ],
+  "stage4_m0_final": [
+    {
+      "name": "M0_CHAMP_HF_H1_L10",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.09.14",
+      "net_usd": "22.54",
+      "pf": "1.14",
+      "wr": "334 (43.83%)",
+      "eq_dd": "11.14 (8.06%)",
+      "d": {
+        "active_days": 65,
+        "weekdays": 66,
+        "total_in_deals": 762,
+        "avg_dur_min": 13.8,
+        "avg_day": 0.35,
+        "green_days": 37,
+        "red_days": 28,
+        "worst_day": -2.7,
+        "best_day": 5.51,
+        "entries_total": 762.0,
+        "ent_per_act_day": 11.72,
+        "ent_per_cal_day": 11.55
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 355,
+          "wr": 42.8,
+          "pf": 1.12,
+          "net": 898.0
+        },
+        "SELL": {
+          "n": 407,
+          "wr": 44.7,
+          "pf": 1.16,
+          "net": 1356.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 33,
+          "wr": 36.4,
+          "pf": 0.91,
+          "net": -57.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 59,
+          "wr": 42.4,
+          "pf": 1.05,
+          "net": 57.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 11,
+          "wr": 45.5,
+          "pf": 1.34,
+          "net": 69.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 15,
+          "wr": 46.7,
+          "pf": 1.28,
+          "net": 71.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 9,
+          "wr": 77.8,
+          "pf": 4.71,
+          "net": 312.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 7,
+          "wr": 85.7,
+          "pf": 13.2,
+          "net": 305.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 106,
+          "wr": 43.4,
+          "pf": 1.15,
+          "net": 375.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 86,
+          "wr": 47.7,
+          "pf": 1.26,
+          "net": 493.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 196,
+          "wr": 41.8,
+          "pf": 1.05,
+          "net": 199.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 240,
+          "wr": 42.9,
+          "pf": 1.08,
+          "net": 430.0
+        }
+      }
+    },
+    {
+      "name": "M0_CHAMP_HF_H2_L10",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.09.15",
+      "to": "2026.12.14",
+      "net_usd": "15.46",
+      "pf": "1.10",
+      "wr": "308 (42.90%)",
+      "eq_dd": "12.88 (9.75%)",
+      "d": {
+        "active_days": 64,
+        "weekdays": 65,
+        "total_in_deals": 718,
+        "avg_dur_min": 14.4,
+        "avg_day": 0.24,
+        "green_days": 34,
+        "red_days": 30,
+        "worst_day": -3.01,
+        "best_day": 4.4,
+        "entries_total": 718.0,
+        "ent_per_act_day": 11.22,
+        "ent_per_cal_day": 11.05
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 184,
+          "wr": 42.9,
+          "pf": 1.15,
+          "net": 580.0
+        },
+        "SELL": {
+          "n": 534,
+          "wr": 42.9,
+          "pf": 1.09,
+          "net": 966.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 10,
+          "wr": 20.0,
+          "pf": 0.37,
+          "net": -152.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 79,
+          "wr": 48.1,
+          "pf": 1.37,
+          "net": 469.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 2,
+          "wr": 100.0,
+          "pf": 960000.0,
+          "net": 96.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 21,
+          "wr": 33.3,
+          "pf": 0.69,
+          "net": -155.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 3,
+          "wr": 0.0,
+          "pf": 0.0,
+          "net": -104.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 20,
+          "wr": 25.0,
+          "pf": 0.6,
+          "net": -190.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 105,
+          "wr": 50.5,
+          "pf": 1.47,
+          "net": 977.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 68,
+          "wr": 38.2,
+          "pf": 0.84,
+          "net": -277.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 64,
+          "wr": 34.4,
+          "pf": 0.84,
+          "net": -237.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 346,
+          "wr": 44.2,
+          "pf": 1.16,
+          "net": 1119.0
+        }
+      }
+    },
+    {
+      "name": "M0_MAX2_BE080_L10",
+      "period": "M1",
+      "model": 0,
+      "from": "2026.06.15",
+      "to": "2026.12.14",
+      "net_usd": "24.94",
+      "pf": "1.08",
+      "wr": "1029 (54.97%)",
+      "eq_dd": "16.50 (11.29%)",
+      "d": {
+        "active_days": 130,
+        "weekdays": 131,
+        "total_in_deals": 1872,
+        "avg_dur_min": 11.1,
+        "avg_day": 0.19,
+        "green_days": 72,
+        "red_days": 58,
+        "worst_day": -3.11,
+        "best_day": 6.01,
+        "entries_total": 1872.0,
+        "ent_per_act_day": 14.4,
+        "ent_per_cal_day": 14.29
+      },
+      "by_dir": {
+        "BUY": {
+          "n": 645,
+          "wr": 54.3,
+          "pf": 1.1,
+          "net": 1076.0
+        },
+        "SELL": {
+          "n": 1227,
+          "wr": 55.3,
+          "pf": 1.07,
+          "net": 1418.0
+        }
+      },
+      "by_pb": {
+        "QS6_S02_RIBBON_BUY": {
+          "n": 44,
+          "wr": 38.6,
+          "pf": 0.62,
+          "net": -317.0
+        },
+        "QS6_S02_RIBBON_SELL": {
+          "n": 159,
+          "wr": 60.4,
+          "pf": 1.38,
+          "net": 751.0
+        },
+        "QS6_S16_SENG_BUY": {
+          "n": 13,
+          "wr": 76.9,
+          "pf": 3.63,
+          "net": 284.0
+        },
+        "QS6_S16_SENG_SELL": {
+          "n": 43,
+          "wr": 51.2,
+          "pf": 0.96,
+          "net": -25.0
+        },
+        "QS6_S18_M5SW_BUY": {
+          "n": 13,
+          "wr": 69.2,
+          "pf": 1.91,
+          "net": 133.0
+        },
+        "QS6_S18_M5SW_SELL": {
+          "n": 35,
+          "wr": 48.6,
+          "pf": 1.33,
+          "net": 194.0
+        },
+        "QS6_S24_M5FS_BUY": {
+          "n": 247,
+          "wr": 57.1,
+          "pf": 1.21,
+          "net": 927.0
+        },
+        "QS6_S24_M5FS_SELL": {
+          "n": 196,
+          "wr": 58.2,
+          "pf": 1.06,
+          "net": 208.0
+        },
+        "QS6_S25_SWG_BUY": {
+          "n": 328,
+          "wr": 52.7,
+          "pf": 1.01,
+          "net": 49.0
+        },
+        "QS6_S25_SWG_SELL": {
+          "n": 794,
+          "wr": 54.2,
+          "pf": 1.02,
+          "net": 290.0
+        }
+      }
+    }
+  ]
+}

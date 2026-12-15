@@ -52,11 +52,27 @@ MT5 Terminal (ValetaxIntl-Live8)
 
 ---
 
+## Active Architecture: QUANT-STACK V6.2 Dual System (`XAUUSD.r`)
+
+- **EA (`QuantStack_V6/mql5/`):** `QuantStackV6.mq5` (Dual System: **TG Copier G1/G2** + **Pure EA XAUUSD HF M1 Scalper**, Zero ML, Zero Grid) & standalone `QuantStackV6_PureEA.mq5`.
+  - **Pure EA (`HF_SCALP_M1`):** `S02 + S16 + S18 + S24_M5_FAST_SCALP + S25_M1_TREND_SWING`, M1 close trigger, `1 x 0.10 lot`, structural `SL 20–42p`, `TP 1.45R`, **Near-TP Auto-BE (`<= 5.0p` ke TP -> kunci `BE +1.0 pip / +10 poin`)**, blokir jam UTC `[4,5,16,20,21]`.
+  - **Uniform BE+ Lock (`Grup 1 > Pure EA > Grup 2`):** Anti-hedging lintas sistem & anti-tumpuk selama posisi aktif belum `BE+`.
+  - **6M Every-Tick (`Model=0`) Verified (`2026.06.15–2026.12.14`, Cent `12,000 USC`):** `+3,699.0 USC` (`PF 1.12`, `WR 45.68%`, `1,574` entries / `12.02/hari kalender` di `130/131` hari, `EqDD 9.25%`).
+- **Telegram Signal Copier (`QuantStack_V6/copier/`):** Python Telethon multi-group parser & priority coordinator (`Group 1 > Pure EA > Group 2`), 1 Market + 3 Zone Limits, auto-BE & cutloss/hold management, `17/17` unit test pass.
+- **Telegram Monitor Bot & Hub Dashboard (`QuantStack_V6/telegram_bot/`):** Real-time Node.js Telegram monitor bot, live chart PNGs, runtime config toggles (`/lotea`, `/lot`, `/pureea`), & dashboard UI.
+
+---
+
 ## Repository Structure
 
 ```text
 .
-├── QuantStack_V6/                    # Active QUANT-STACK V6.0 (MQL5 EA + 5-strategy engine + FastAPI/ONNX semi-online ML)
-├── MultiPair_SmartFiboNews_EA/       # MultiPair SmartFiboNews EA (v4.54) + ml_engine/
+├── QuantStack_V6/
+│   ├── mql5/                         # QuantStackV6.mq5 (Dual) + QuantStackV6_PureEA.mq5 + Presets
+│   ├── copier/                       # Python Telegram Signal Copier (G1/G2 priority + tests)
+│   ├── telegram_bot/                 # Node.js Telegram Monitor Bot + VPS Hub Dashboard & tests
+│   ├── deploy/                       # systemd units & VPS sync/deploy scripts
+│   └── reports/                      # 6M Every-Tick & H1/H2 backtest summary JSONs
+├── MultiPair_SmartFiboNews_EA/       # Legacy MultiPair SmartFiboNews EA (v4.54)
 └── open_mt5_vps_tunnel.sh            # SSH tunnel helper for VNC MT5 monitoring
 ```
